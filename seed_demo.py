@@ -1,65 +1,75 @@
 """
 seed_demo.py
 ------------
-Populates a ready-to-present demo account in database/safety.db with realistic
-scans across the last 7 days (Message, URL, Email, QR/UPI) and trusted entries
-so dashboard KPIs and charts look rich during classroom demos or MSBTE viva.
+Populates a ready-to-present demo account in SQLite with realistic scans across
+the last 7 days (Message, URL, Email, QR/UPI) and trusted allowlist entries so
+dashboard KPIs and charts look rich immediately (including on fresh Render deploys).
 
 Demo credentials:
     Username: demo
     Password: Demo@1234
 
-Run with:
-    python seed_demo.py
+Idempotent: safe to run multiple times without duplicating users or scans.
 """
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
-from app import app, init_db
-from db import get_db, save_scan
+from db import init_db
 from detector import analyze_email, analyze_message, analyze_url
 from media_scanner import analyze_qr_payload
 
+DEFAULT_DB_PATH = Path(__file__).resolve().parent / "database" / "safety.db"
 
-def seed() -> None:
-    init_db()
-    with app.app_context():
-        db = get_db()
-        existing = db.execute("SELECT id FROM users WHERE username = ?", ("demo",)).fetchone()
+
+def seed_database(db_path: str | Path = DEFAULT_DB_PATH, verbose: bool = True) -> None:
+    """Create the demo account & 14 realistic scans if not already present."""
+    target = str(db_path)
+    init_db(target)
+
+    conn = sqlite3.connect(target)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    try:
+        existing = conn.execute("SELECT id FROM users WHERE username = ?", ("demo",)).fetchone()
         if existing:
             uid = int(existing["id"])
-            print("Demo user already exists (id =", uid, "). Skipping duplicate user creation.")
+            if verbose:
+                print(f"Demo user already exists (id = {uid}). Skipping duplicate user creation.")
         else:
             now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            cur = db.execute(
+            cur = conn.execute(
                 """
                 INSERT INTO users (full_name, username, email, password_hash, created_at)
                 VALUES (?, ?, ?, ?, ?)
                 """,
                 ("Demo Student", "demo", "demo@college.edu.in", generate_password_hash("Demo@1234"), now_str),
             )
-            db.commit()
+            conn.commit()
             uid = int(cur.lastrowid)
-            print("Created demo user: username='demo', password='Demo@1234'")
+            if verbose:
+                print("Created demo user: username='demo', password='Demo@1234'")
 
-        # Ensure allowlist samples exist
         for item_type, val, note in [
             ("domain", "msbte.org.in", "Official MSBTE portal"),
             ("domain", "college.edu.in", "College email domain"),
         ]:
-            db.execute(
+            conn.execute(
                 "INSERT OR IGNORE INTO trusted_items (user_id, item_type, value, note, created_at) VALUES (?, ?, ?, ?, ?)",
                 (uid, item_type, val, note, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
             )
-        db.commit()
+        conn.commit()
 
-        existing_scans = int(db.execute("SELECT COUNT(*) FROM scans WHERE user_id = ?", (uid,)).fetchone()[0])
+        existing_scans = int(conn.execute("SELECT COUNT(*) FROM scans WHERE user_id = ?", (uid,)).fetchone()[0])
         if existing_scans > 0:
-            print(f"Demo user already has {existing_scans} scan(s). Skipping re-seed.")
+            if verbose:
+                print(f"Demo user already has {existing_scans} scan(s). Skipping re-seed.")
             return
 
         now = datetime.now()
@@ -84,19 +94,51 @@ def seed() -> None:
             ts = (now - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
             if kind == "Message":
                 res = analyze_message(data, channel=channel, use_ml=True)
-                save_scan(uid, "Message", f"[{channel}] {data}", {"channel": channel, "message": data}, res, created_at=ts)
+                preview = f"[{channel}] {data}"
+                input_data = {"channel": channel, "message": data}
             elif kind == "URL":
                 res = analyze_url(data, trusted_domains={"msbte.org.in", "college.edu.in"})
-                save_scan(uid, "URL", data, {"url": data}, res, created_at=ts)
+                preview = data
+                input_data = {"url": data}
             elif kind == "Email":
                 s, rt, subj, body = data
                 res = analyze_email(s, subj, body, rt, trusted_domains={"college.edu.in"})
-                save_scan(uid, "Email", f"{s} — {subj}", {"sender": s, "reply_to": rt, "subject": subj, "body": body}, res, created_at=ts)
-            elif kind == "QR/UPI":
+                preview = f"{s} — {subj}"
+                input_data = {"sender": s, "reply_to": rt, "subject": subj, "body": body}
+            else:
                 res = analyze_qr_payload(data, trusted_domains={"msbte.org.in"})
-                save_scan(uid, "QR/UPI", data, {"payload": data}, res, created_at=ts)
+                preview = data
+                input_data = {"payload": data}
 
-        print(f"Successfully seeded {len(entries)} sample scans for demo account!")
+            preview_clean = " ".join(preview.split())
+            if len(preview_clean) > 120:
+                preview_clean = preview_clean[:117] + "..."
+
+            conn.execute(
+                """
+                INSERT INTO scans (user_id, scan_type, input_preview, input_data, risk_score, risk_level, result_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    uid,
+                    kind,
+                    preview_clean,
+                    json.dumps(input_data),
+                    int(res["risk_score"]),
+                    res["risk_level"],
+                    json.dumps(res),
+                    ts,
+                ),
+            )
+        conn.commit()
+        if verbose:
+            print(f"Successfully seeded {len(entries)} sample scans for demo account!")
+    finally:
+        conn.close()
+
+
+def seed() -> None:
+    seed_database(DEFAULT_DB_PATH, verbose=True)
 
 
 if __name__ == "__main__":

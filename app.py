@@ -168,6 +168,14 @@ def payload_too_large(error):
 # Initialize DB schema on import/startup
 init_db()
 
+# Optionally auto-seed demo/Demo@1234 with 14 sample scans on fresh deployments (e.g., Render free tier)
+if os.environ.get("AUTO_SEED_DEMO", "1") == "1":
+    try:
+        from seed_demo import seed_database
+        seed_database(app.config["DATABASE"], verbose=False)
+    except Exception:
+        pass
+
 
 if __name__ == "__main__":
     init_db()

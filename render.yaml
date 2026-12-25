@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: shieldguard-hybrid-scam-phishing-detector
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python seed_demo.py && gunicorn app:app
+    envVars:
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: AUTO_SEED_DEMO
+        value: "1"
