@@ -5,6 +5,7 @@ joblib>=1.4.0
 reportlab>=4.0.0
 Pillow>=10.0.0
 requests>=2.31.0
+gunicorn>=22.0.0
 
 # Optional (uncomment to enable direct image QR decoding & OCR):
 # opencv-python>=4.9.0
