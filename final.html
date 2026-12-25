@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShieldGuard — Personal Digital Safety &amp; Scam Detection (Final Standalone HTML)</title>
+  <style>
+    :root {
+      --bg-page:#f1f5f9;--bg-surface:#ffffff;--bg-subtle:#f8fafc;
+      --bg-sidebar:#0f172a;--bg-sidebar-hover:#1e293b;--bg-sidebar-active:rgba(56,189,248,.14);
+      --text-main:#0f172a;--text-secondary:#475569;--text-muted:#64748b;--text-sidebar:#cbd5e1;
+      --border:#e2e8f0;--border-strong:#cbd5e1;
+      --accent:#2563eb;--accent-hover:#1d4ed8;--accent-soft:#eff6ff;
+      --safe:#059669;--safe-bg:#ecfdf5;--safe-border:#a7f3d0;
+      --suspicious:#d97706;--suspicious-bg:#fffbeb;--suspicious-border:#fde68a;
+      --danger:#dc2626;--danger-bg:#fef2f2;--danger-border:#fecaca;
+      --radius-sm:8px;--radius-md:12px;--radius-lg:16px;
+      --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+      --shadow-md:0 6px 20px -4px rgba(15,23,42,.08),0 2px 6px -1px rgba(15,23,42,.04);
+      --sidebar-w:256px;--transition:.2s cubic-bezier(.22,1,.36,1);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg-page);color:var(--text-main);line-height:1.5}
+    .mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:.87em}
+    .app-shell{display:flex;min-height:100vh}
+    .sidebar{width:var(--sidebar-w);background:var(--bg-sidebar);color:var(--text-sidebar);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:40;transition:transform var(--transition)}
+    .sidebar-brand{display:flex;align-items:center;gap:12px;padding:20px;border-bottom:1px solid rgba(148,163,184,.12)}
+    .brand-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+    .brand-text strong{display:block;color:#fff;font-size:.96rem;line-height:1.2}
+    .brand-text span{font-size:.72rem;color:#94a3b8}
+    .sidebar-nav{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+    .nav-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:#64748b;padding:12px 12px 5px;font-weight:700}
+    .nav-btn{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;text-align:left;padding:10px 14px;border-radius:var(--radius-sm);color:var(--text-sidebar);font-size:.9rem;font-weight:500;cursor:pointer;transition:all var(--transition)}
+    .nav-btn:hover{background:var(--bg-sidebar-hover);color:#fff}
+    .nav-btn.active{background:var(--bg-sidebar-active);color:#38bdf8;font-weight:600}
+    .sidebar-note{padding:14px 16px;border-top:1px solid rgba(148,163,184,.12);font-size:.75rem;color:#94a3b8;line-height:1.45}
+    .sidebar-note code{color:#38bdf8}
+    .main-area{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-width:0}
+    .topbar{height:62px;background:var(--bg-surface);border-bottom:1px solid var(--border);padding:0 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+    .topbar h1{margin:0;font-size:1.12rem;font-weight:700}
+    .menu-toggle{display:none;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer;margin-right:10px}
+    .helpline-pill{padding:5px 12px;border-radius:999px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);font-size:.78rem;font-weight:700}
+    .content{padding:24px 26px 34px;flex:1;max-width:1280px;width:100%;margin:0 auto}
+    .view{display:none}.view.active{display:block;animation:fadeIn .2s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+    .page-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+    .page-intro h2{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:-.02em}
+    .page-intro p{margin:4px 0 0;color:var(--text-secondary);font-size:.9rem}
+    .card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);margin-bottom:18px}
+    .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .card-title{margin:0;font-size:1rem;font-weight:700}
+    .grid-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .kpi-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;box-shadow:var(--shadow-sm)}
+    .kpi-label{font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+    .kpi-value{font-size:1.95rem;font-weight:800;margin-top:4px;line-height:1.15}
+    .kpi-safe .kpi-value{color:var(--safe)}.kpi-suspicious .kpi-value{color:var(--suspicious)}.kpi-danger .kpi-value{color:var(--danger)}
+    .grid-charts{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:18px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .chart-wrap{height:210px;position:relative}.chart-wrap canvas{width:100%;height:100%;display:block}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:var(--radius-sm);font-size:.88rem;font-weight:600;border:1px solid transparent;cursor:pointer;transition:all var(--transition)}
+    .btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent-hover)}
+    .btn-secondary{background:var(--bg-surface);color:var(--text-main);border-color:var(--border-strong)}.btn-secondary:hover{background:var(--bg-subtle)}
+    .btn-danger-outline{background:none;color:var(--danger);border-color:var(--danger-border)}.btn-danger-outline:hover{background:var(--danger);color:#fff}
+    .btn-sm{padding:6px 11px;font-size:.79rem}
+    .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid transparent;white-space:nowrap}
+    .badge-safe,.badge-pass{background:var(--safe-bg);color:var(--safe);border-color:var(--safe-border)}
+    .badge-suspicious,.badge-warning{background:var(--suspicious-bg);color:#b45309;border-color:var(--suspicious-border)}
+    .badge-high-risk,.badge-danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border)}
+    .badge-type{background:var(--bg-page);color:var(--text-secondary);border-color:var(--border)}
+    .form-group{margin-bottom:14px}
+    .form-label{display:block;font-size:.83rem;font-weight:600;margin-bottom:5px}
+    .form-control{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:.91rem;font-family:inherit;background:#fff}
+    .form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .samples-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:11px 12px;border-radius:var(--radius-sm);background:var(--bg-subtle);border:1px dashed var(--border-strong)}
+    .sample-btn{padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:600;background:#fff;border:1px solid var(--border-strong);cursor:pointer}
+    .sample-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .result-panel{border:1px solid var(--border);border-radius:var(--radius-md);background:#fff;overflow:hidden;box-shadow:var(--shadow-md);margin-top:16px}
+    .result-banner{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+    .result-banner.status-safe{background:#ecfdf5}.result-banner.status-suspicious{background:#fffbeb}.result-banner.status-high-risk{background:#fef2f2}
+    .score-circle{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .status-safe .score-circle{border-color:var(--safe);color:var(--safe)}
+    .status-suspicious .score-circle{border-color:var(--suspicious);color:#b45309}
+    .status-high-risk .score-circle{border-color:var(--danger);color:var(--danger)}
+    .score-circle strong{font-size:1.35rem;line-height:1}.score-circle span{font-size:.66rem;color:var(--text-muted)}
+    .result-body{padding:20px}
+    .meter-bar{height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:16px}
+    .meter-fill{height:100%;border-radius:999px;transition:width .45s ease}
+    .meter-fill.safe{background:var(--safe)}.meter-fill.suspicious{background:var(--suspicious)}.meter-fill.high-risk{background:var(--danger)}
+    .reason-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+    .reason-item{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-subtle);font-size:.87rem}
+    .reason-item.sev-danger{border-left:4px solid var(--danger);background:#fffafa}
+    .reason-item.sev-warning{border-left:4px solid var(--suspicious);background:#fffdf5}
+    .parsed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px;margin-bottom:14px}
+    .parsed-cell{background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px}
+    .parsed-cell label{display:block;font-size:.7rem;text-transform:uppercase;color:var(--text-muted);font-weight:700}
+    .table-wrap{width:100%;overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:.87rem}
+    th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--border)}
+    th{font-size:.73rem;text-transform:uppercase;color:var(--text-muted);background:var(--bg-subtle)}
+    .preview-cell{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}
+    .tip-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;box-shadow:var(--shadow-sm)}
+    .tip-card h4{margin:0 0 6px}.tip-card p{margin:0 0 8px;font-size:.85rem;color:var(--text-secondary)}
+    .tip-card ul{margin:0;padding-left:18px;font-size:.82rem;color:var(--text-secondary)}
+    .quiz-option{display:block;width:100%;text-align:left;padding:10px 13px;margin-bottom:8px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:#fff;cursor:pointer;font-size:.89rem}
+    .quiz-option:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+    .quiz-option.correct{border-color:var(--safe);background:var(--safe-bg);color:#065f46;font-weight:600}
+    .quiz-option.wrong{border-color:var(--danger);background:var(--danger-bg);color:#991b1b}
+    .app-footer{padding:14px 26px;background:#fff;border-top:1px solid var(--border);font-size:.77rem;color:var(--text-muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+    .filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .filter-bar .form-control{width:auto;min-width:140px}
+    .filter-bar input[type="search"]{flex:1;min-width:200px}
+    @media(max-width:900px){
+      .sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}
+      .main-area{margin-left:0}.menu-toggle{display:inline-flex}
+      .grid-kpi,.grid-charts,.grid-3,.form-row{grid-template-columns:1fr}
+      .content{padding:16px}
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div class="brand-text">
+        <strong>ShieldGuard</strong>
+        <span>Final Standalone HTML</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+      <div class="nav-label">Scanners</div>
+      <button class="nav-btn" data-view="message">Message Scanner</button>
+      <button class="nav-btn" data-view="url">URL Scanner</button>
+      <button class="nav-btn" data-view="email">Email Scanner</button>
+      <button class="nav-btn" data-view="qr">QR / UPI Scanner</button>
+      <div class="nav-label">Records &amp; Learning</div>
+      <button class="nav-btn" data-view="history">Scan History</button>
+      <button class="nav-btn" data-view="awareness">Safety Awareness</button>
+    </nav>
+    <div class="sidebar-note">
+      Standalone offline demo using <code>localStorage</code>.<br>
+      For full Auth + SQLite backend, run:<br>
+      <code>python app.py</code>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;">
+        <button class="menu-toggle" id="menuToggle" type="button">Menu</button>
+        <h1 id="topbarTitle">Security Overview Dashboard</h1>
+      </div>
+      <span class="helpline-pill">Cyber Helpline: 1930</span>
+    </header>
+
+    <main class="content">
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-intro">
+          <div>
+            <h2>Personal Digital Safety &amp; Scam Detection</h2>
+            <p>Fully working single-file HTML edition — analyze messages, URLs, and emails instantly offline.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="switchView('message')">+ Scan Message</button>
+            <button class="btn btn-secondary btn-sm" id="exportCsvBtnTop">Export CSV</button>
+          </div>
+        </div>
+        <div class="grid-kpi">
+          <div class="kpi-card"><div class="kpi-label">Total Scans</div><div class="kpi-value" id="kpiTotal">0</div></div>
+          <div class="kpi-card kpi-safe"><div class="kpi-label">Safe</div><div class="kpi-value" id="kpiSafe">0</div></div>
+          <div class="kpi-card kpi-suspicious"><div class="kpi-label">Suspicious</div><div class="kpi-value" id="kpiSuspicious">0</div></div>
+          <div class="kpi-card kpi-danger"><div class="kpi-label">High Risk</div><div class="kpi-value" id="kpiDanger">0</div></div>
+        </div>
+        <div class="grid-charts">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><h3 class="card-title">Scans by Type</h3></div>
+            <div class="chart-wrap"><canvas id="typeChart"></canvas></div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><h3 class="card-title">Risk Distribution</h3></div>
+            <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <div class="card-header"><h3 class="card-title">Recent Scans</h3><button class="btn btn-secondary btn-sm" onclick="switchView('history')">View All</button></div>
+          <div id="recentScansBox"></div>
+        </div>
+      </section>
+
+      <!-- MESSAGE SCANNER -->
+      <section class="view" id="view-message">
+        <div class="page-intro"><div><h2>Scam Message Analyzer</h2><p>Detect urgency, OTP/KYC traps, obfuscated words, fake rewards, and embedded suspicious URLs.</p></div></div>
+        <div class="card">
+          <div class="samples-bar">
+            <strong style="font-size:.76rem;color:#64748b;text-transform:uppercase;">Samples:</strong>
+            <button class="sample-btn" type="button" onclick="fillMsgSample('safe')">Safe College SMS</button>
+            <button class="sample-btn" type="button" onclick="fillMsgSample('susp')">Cashback Offer</button>
+            <button class="sample-btn" type="button" onclick="fillMsgSample('high')">Bank KYC Scam</button>
+            <button class="sample-btn" type="button" onclick="fillMsgSample('leet')">Obfuscated OTP</button>
+          </div>
+          <form id="msgForm">
+            <div class="form-group" style="max-width:220px;">
+              <label class="form-label" for="msgChannel">Channel</label>
+              <select class="form-control" id="msgChannel"><option>SMS</option><option>WhatsApp</option><option>Social Media</option><option>Other</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="msgText">Message Text</label>
+              <textarea class="form-control" id="msgText" rows="5" placeholder="Paste suspicious SMS or WhatsApp message..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Analyze Message</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </form>
+        </div>
+        <div id="msgResult"></div>
+      </section>
+
+      <!-- URL SCANNER -->
+      <section class="view" id="view-url">
+        <div class="page-intro"><div><h2>Suspicious URL Inspector</h2><p>Static analysis for HTTP/HTTPS, raw IP hosts, <code>@</code> masking, shorteners, typosquatting, and risky downloads.</p></div></div>
+        <div class="card">
+          <div class="samples-bar">
+            <strong style="font-size:.76rem;color:#64748b;text-transform:uppercase;">Samples:</strong>
+            <button class="sample-btn" type="button" onclick="fillUrlSample('https://msbte.org.in/')">Safe Official</button>
+            <button class="sample-btn" type="button" onclick="fillUrlSample('https://bit.ly/3xDemoOffer')">Shortened Link</button>
+            <button class="sample-btn" type="button" onclick="fillUrlSample('http://sbi-kyc-update.secure-verify-login.xyz/account/otp?user=verify')">Phishing URL</button>
+            <button class="sample-btn" type="button" onclick="fillUrlSample('http://192.168.45.12:8080/bank-login/verify.apk')">Raw IP + APK</button>
+            <button class="sample-btn" type="button" onclick="fillUrlSample('http://google.com@evil-login.xyz/signin')">@ Trick</button>
+          </div>
+          <form id="urlForm">
+            <div class="form-group">
+              <label class="form-label" for="urlInput">Website URL</label>
+              <input class="form-control mono" id="urlInput" type="text" placeholder="e.g. https://msbte.org.in/" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Inspect URL</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </form>
+        </div>
+        <div id="urlResult"></div>
+      </section>
+
+      <!-- EMAIL SCANNER -->
+      <section class="view" id="view-email">
+        <div class="page-intro"><div><h2>Email Phishing Analyzer</h2><p>Checks sender spoofing, Reply-To mismatch, alarmist subjects, credential requests, and risky attachments.</p></div></div>
+        <div class="card">
+          <div class="samples-bar">
+            <strong style="font-size:.76rem;color:#64748b;text-transform:uppercase;">Samples:</strong>
+            <button class="sample-btn" type="button" onclick="fillEmailSample('safe')">Safe Faculty Email</button>
+            <button class="sample-btn" type="button" onclick="fillEmailSample('high')">Bank Phishing Email</button>
+          </div>
+          <form id="emailForm">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="emSender">Sender (From)</label><input class="form-control" id="emSender" type="text" placeholder="SBI Alert &lt;alert@gmail.com&gt;"></div>
+              <div class="form-group"><label class="form-label" for="emReply">Reply-To (Optional)</label><input class="form-control" id="emReply" type="text" placeholder="verify@fake.xyz"></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="emSubject">Subject Line</label><input class="form-control" id="emSubject" type="text" placeholder="URGENT: Account suspended"></div>
+            <div class="form-group"><label class="form-label" for="emBody">Email Body</label><textarea class="form-control" id="emBody" rows="5" placeholder="Paste email body content..."></textarea></div>
+            <button type="submit" class="btn btn-primary">Analyze Email</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </form>
+        </div>
+        <div id="emailResult"></div>
+      </section>
+
+      <!-- QR / UPI SCANNER -->
+      <section class="view" id="view-qr">
+        <div class="page-intro"><div><h2>QR / UPI Payment Inspector</h2><p>Paste a decoded <code>upi://pay?...</code> URI, QR link, or message before entering your UPI PIN.</p></div></div>
+        <div class="card">
+          <div class="samples-bar">
+            <strong style="font-size:.76rem;color:#64748b;text-transform:uppercase;">Samples:</strong>
+            <button class="sample-btn" type="button" onclick="fillQrSample('upi://pay?pa=claim-refund99@ybl&pn=Cashback%20Claim&am=15000&tn=Claim%20Refund')">Fake Cashback UPI QR</button>
+            <button class="sample-btn" type="button" onclick="fillQrSample('upi://pay?pa=campusbookshop@okicici&pn=Campus%20Shop&am=350&mc=5942')">Normal Merchant QR</button>
+          </div>
+          <form id="qrForm">
+            <div class="form-group"><label class="form-label" for="qrPayload">QR / UPI Payload</label><textarea class="form-control mono" id="qrPayload" rows="4" placeholder="upi://pay?pa=..." required></textarea></div>
+            <button type="submit" class="btn btn-primary">Analyze QR / UPI</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </form>
+        </div>
+        <div id="qrResult"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="view-history">
+        <div class="page-intro">
+          <div><h2>Saved Scan History</h2><p>Stored locally in your browser via <code>localStorage</code>.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
+            <button class="btn btn-danger-outline btn-sm" id="clearHistoryBtn">Clear All</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <input class="form-control" id="histSearch" type="search" placeholder="Search preview...">
+            <select class="form-control" id="histType"><option value="">All Types</option><option>Message</option><option>URL</option><option>Email</option><option>QR/UPI</option></select>
+            <select class="form-control" id="histRisk"><option value="">All Risk Levels</option><option>Safe</option><option>Suspicious</option><option>High Risk</option></select>
+          </div>
+          <div id="historyTableBox"></div>
+        </div>
+      </section>
+
+      <!-- AWARENESS -->
+      <section class="view" id="view-awareness">
+        <div class="page-intro"><div><h2>Digital Safety Awareness Hub</h2><p>Quick fraud checklists and an interactive 6-question quiz.</p></div></div>
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div class="tip-card"><h4>Bank &amp; KYC Scams</h4><p>Fake account-blocking alerts pressuring fast action.</p><ul><li>Banks never ask for OTP/CVV/PIN.</li><li>Open official apps directly.</li></ul></div>
+          <div class="tip-card"><h4>Phishing URLs</h4><p>Lookalike domains and shorteners hiding destinations.</p><ul><li>Inspect the root domain carefully.</li><li>Avoid <code>@</code> symbols &amp; raw IP links.</li></ul></div>
+          <div class="tip-card"><h4>QR &amp; Digital Arrest</h4><p>UPI collect traps and fake CBI/police video threats.</p><ul><li>PIN is only for sending money.</li><li>Call <strong>1930</strong> or visit cybercrime.gov.in.</li></ul></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Interactive Cyber Safety Quiz</h3></div>
+          <div id="quizBox"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div>Disclaimer: Risk scores are rule-based heuristic estimates, not guarantees of safety or fraud. Always verify suspicious communications independently.</div>
+      <div>MSBTE Final-Year Project — ShieldGuard</div>
+    </footer>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "shieldguard_standalone_scans_v1";
+const TITLES = {dashboard:"Security Overview Dashboard",message:"Message Scam Detection",url:"Suspicious URL Detection",email:"Email Scam & Phishing Detection",qr:"QR / UPI Payment Scanner",history:"Scan History",awareness:"Digital Safety Awareness Hub"};
+const SHORTENERS = ["bit.ly","tinyurl.com","t.co","goo.gl","is.gd","ow.ly","buff.ly","cutt.ly","rb.gy","shorturl.at"];
+const SUSPICIOUS_TLDS = [".xyz",".top",".click",".tk",".ml",".ga",".cf",".gq",".online",".site",".icu",".vip",".loan",".win"];
+const FREE_EMAILS = ["gmail.com","yahoo.com","yahoo.in","hotmail.com","outlook.com","live.com","rediffmail.com","proton.me"];
+const BRANDS = {google:["google.com","google.co.in","gmail.com"],paypal:["paypal.com"],amazon:["amazon.com","amazon.in"],sbi:["onlinesbi.sbi","sbi.co.in","bank.sbi"],hdfc:["hdfcbank.com"],icici:["icicibank.com"],paytm:["paytm.com"],phonepe:["phonepe.com"]};
+const esc = s => { const d=document.createElement("div"); d.textContent=s==null?"":String(s); return d.innerHTML; };
+const levelOf = sc => sc<=29?"Safe":sc<=64?"Suspicious":"High Risk";
+const colorOf = lv => lv==="Safe"?"safe":lv==="Suspicious"?"suspicious":"high-risk";
+
+function loadScans(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");}catch{return[];} }
+function saveScan(scanType,preview,result){
+  const list=loadScans();
+  list.unshift({id:Date.now(),created_at:new Date().toISOString().slice(0,19).replace("T"," "),scan_type:scanType,input_preview:preview.slice(0,120),risk_score:result.risk_score,risk_level:result.risk_level});
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(list.slice(0,200)));
+  refreshDashboard(); renderHistory();
+}
+
+function switchView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  document.getElementById("topbarTitle").textContent=TITLES[name]||"ShieldGuard";
+  document.getElementById("sidebar").classList.remove("open");
+  if(name==="dashboard") setTimeout(refreshDashboard,30);
+  if(name==="history") renderHistory();
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
+document.getElementById("menuToggle").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+
+function analyzeUrl(raw){
+  const orig=(raw||"").trim(); if(!orig) return null;
+  let score=0; const reasons=[]; const add=(c,d,p,s)=>{score+=p;reasons.push({category:c,detail:d,points:p,severity:s});};
+  if(/^(javascript|data|vbscript|file):/i.test(orig)){ add("Dangerous URL Scheme","Non-HTTP executable/local scheme detected.",55,"danger"); return finalize("URL",score,reasons,{scheme:orig.split(":")[0],host:"N/A",root_domain:"N/A",length:orig.length}); }
+  const hasScheme=/^[a-z]+:\/\//i.test(orig);
+  let u; try{u=new URL(hasScheme?orig:"http://"+orig);}catch{return null;}
+  const host=u.hostname.toLowerCase(); const parts=host.split(".");
+  const root=parts.length>=2?parts.slice(-2).join("."):host;
+  if(!hasScheme) add("Missing Protocol","No explicit HTTPS/HTTP scheme provided.",8,"warning");
+  else if(u.protocol==="http:") add("Unencrypted HTTP","Uses HTTP instead of encrypted HTTPS.",16,"warning");
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add("Raw IP Address Host",`Uses raw IP '${host}' instead of a domain name.`,32,"danger");
+  if(orig.split("?")[0].includes("@")) add("Deceptive '@' Symbol","Attackers use '@' to mask the real destination host.",30,"danger");
+  if(host.includes("xn--")) add("Punycode Domain","May be a homograph lookalike attack.",28,"danger");
+  if(SHORTENERS.includes(root)) add("Shortened URL",`Shortener '${root}' hides the real website.`,32,"warning");
+  const tld="."+parts[parts.length-1];
+  if(SUSPICIOUS_TLDS.includes(tld)) add("High-Risk TLD",`TLD '${tld}' is frequently abused for scams.`,20,"warning");
+  for(const [b,doms] of Object.entries(BRANDS)){
+    if(!doms.includes(root) && (host.replace(/-/g,"").includes(b) || host.replace(/1/g,"l").replace(/0/g,"o").includes(b))){
+      add("Brand Impersonation / Typosquatting",`Mimics '${b}' outside official domain (${doms[0]}).`,32,"danger"); break;
+    }
+  }
+  const kwHits=["login","signin","verify","kyc","secure","account","otp","bank","password","refund","reward","update","blocked"].filter(k=>(host+u.pathname+u.search).toLowerCase().includes(k));
+  if(kwHits.length && !Object.values(BRANDS).flat().includes(root)) add("Phishing Keywords",`Contains sensitive lure words: ${kwHits.slice(0,5).join(", ")}.`,Math.min(28,10+(kwHits.length-1)*5),kwHits.length>=3?"danger":"warning");
+  if(/\.(apk|exe|bat|scr|vbs|js|zip|rar)$/i.test(u.pathname)) add("Risky File Download","Direct link to an executable/archive/APK file.",26,"danger");
+  if(u.port && !["80","443"].includes(u.port)) add("Non-Standard Port",`Unusual port ':${u.port}'.`,15,"warning");
+  return finalize("URL",score,reasons,{scheme:u.protocol.replace(":",""),host,root_domain:root,length:orig.length});
+}
+
+function analyzeMessage(text,channel){
+  let score=0; const reasons=[]; const add=(c,d,p,s)=>{score+=p;reasons.push({category:c,detail:d,points:p,severity:s});};
+  const rules=[
+    ["Urgency & Panic",/\b(urgent|immediately|act now|final notice|within \d+ ?(hours?|hrs?|mins?)|will be blocked|expires? today)\b/gi,20,"warning"],
+    ["OTP / Credential Harvesting",/\b(otp|cvv|pin|password|mpin|aadhaar|pan card|share your)\b/gi,30,"danger"],
+    ["KYC / Bank Suspension Lure",/\b(update (your )?kyc|kyc (expired|pending)|bank account (blocked|frozen|suspended)|electricity bill)\b/gi,24,"danger"],
+    ["Prize / Cashback Bait",/\b(congratulations|lottery|lucky winner|claim (your )?(prize|reward|cashback)|free gift|rs\.?\s?\d[\d,]*)\b/gi,22,"danger"],
+    ["Digital Arrest / Legal Threat",/\b(digital arrest|arrest warrant|cbi|customs|money laundering|legal action|pay fine)\b/gi,28,"danger"],
+    ["Payment / QR / Remote Access",/\b(scan (this |the )?qr|anydesk|teamviewer|apk|upi collect)\b/gi,26,"danger"],
+    ["Regional Scam (Hinglish/Marathi)",/\b(band ho jayeg[ai]|band honar aahe|khata (band|block)|khate (band|block)|otp (bhejo|pathva)|kyc update (karo|kara)|turant (sampark|call|update)|inaam|abhinandan|digital giraftari|bijli ka bill|line kat jayegi)\b/gi,24,"danger"]
+  ];
+  for(const [cat,re,wt,sev] of rules){ const m=text.match(re); if(m) add(cat,`Matched: ${[...new Set(m)].slice(0,4).join(", ")}`,wt,sev); }
+  const leet=text.toLowerCase().replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s");
+  if(/\b(otp|verify|bank|kyc)\b/.test(leet) && !/\b(otp|verify|bank|kyc)\b/i.test(text)) add("Obfuscated Scam Keywords","Uses number substitutions (like 0tp/v3r1fy) to evade filters.",18,"danger");
+  const urls=text.match(/(?:https?:\/\/[^\s]+|www\.[^\s]+|\bbit\.ly\/[^\s]+)/gi)||[];
+  let maxU=0; urls.forEach(u=>{const r=analyzeUrl(u); if(r) maxU=Math.max(maxU,r.risk_score);});
+  if(urls.length) add("Embedded Links",`Found ${urls.length} link(s) (max URL risk: ${maxU}/100).`,maxU>=65?30:maxU>=30?20:6,maxU>=65?"danger":"warning");
+  if((text.match(/!/g)||[]).length>=3) add("Excessive Punctuation","Contains 3+ exclamation marks to pressure action.",8,"warning");
+  return finalize("Message",score,reasons,null,channel);
+}
+
+function analyzeEmail(sender,replyTo,subject,body){
+  let score=0; const reasons=[]; const add=(c,d,p,s)=>{score+=p;reasons.push({category:c,detail:d,points:p,severity:s});};
+  const m=sender.match(/<([^>]+)>/); const emailAddr=(m?m[1]:sender).trim();
+  const dom=(emailAddr.split("@")[1]||"").toLowerCase();
+  if(dom && FREE_EMAILS.includes(dom) && /(bank|sbi|hdfc|icici|security|support|kyc|official|alert)/i.test(sender)) add("Free Email Impersonating Org",`Uses '${dom}' while claiming official authority.`,30,"danger");
+  if(dom && SUSPICIOUS_TLDS.some(t=>dom.endsWith(t))) add("Suspicious Sender TLD",`Sender domain '${dom}' uses a high-risk TLD.`,22,"danger");
+  if(replyTo && replyTo.includes("@") && dom && replyTo.split("@")[1].toLowerCase()!==dom) add("Reply-To Domain Mismatch",`Replies redirect from '${dom}' to '${replyTo.split("@")[1]}'.`,24,"danger");
+  if(/(urgent|suspended|terminated|verify|action required|security alert)/i.test(subject)) add("Alarmist Subject Line",`Subject contains urgency triggers.`,18,"warning");
+  if(/^\s*dear (customer|user|member|valued customer)/i.test(body)) add("Generic Greeting","Impersonal greeting often used in bulk phishing.",10,"warning");
+  const sens=(body.match(/\b(password|otp|cvv|card number|aadhaar|pan card|bank account)\b/gi)||[]);
+  if(sens.length) add("Sensitive Data Request",`Requests: ${[...new Set(sens)].slice(0,4).join(", ")}.`,32,"danger");
+  if(/(enable macros|\.docm|\.xlsm|\.exe|\.apk|open (the )?attached)/i.test(body)) add("Risky Attachment Lure","Encourages opening risky attachments or enabling macros.",18,"danger");
+  const urls=(subject+" "+body).match(/https?:\/\/[^\s]+/gi)||[];
+  let maxU=0; urls.forEach(u=>{const r=analyzeUrl(u); if(r) maxU=Math.max(maxU,r.risk_score);});
+  if(maxU>=30) add("Suspicious/High-Risk Link",`Embedded link scored ${maxU}/100.`,maxU>=65?30:18,maxU>=65?"danger":"warning");
+  return finalize("Email",score,reasons);
+}
+
+function finalize(type,rawScore,reasons,parsed=null){
+  const score=Math.max(0,Math.min(100,Math.round(rawScore)));
+  const level=levelOf(score);
+  reasons.sort((a,b)=>b.points-a.points);
+  const recs=level==="High Risk"?["Do NOT click links, reply, share OTP/passwords, or pay money.","Report to Cyber Crime Helpline 1930 or cybercrime.gov.in."]:level==="Suspicious"?["Verify independently via an official app or website before taking action."]:["No strong scam patterns detected; stay cautious with unknown senders."];
+  return {scan_type:type,risk_score:score,risk_level:level,risk_color:colorOf(level),reasons,parsed,recommendations:recs};
+}
+
+function renderResult(res){
+  const parsedHtml=res.parsed?`<div class="parsed-grid"><div class="parsed-cell"><label>Protocol</label><span class="mono">${esc(res.parsed.scheme)}</span></div><div class="parsed-cell"><label>Host</label><span class="mono">${esc(res.parsed.host)}</span></div><div class="parsed-cell"><label>Root Domain</label><span class="mono">${esc(res.parsed.root_domain)}</span></div><div class="parsed-cell"><label>Length</label><span>${res.parsed.length} chars</span></div></div>`:"";
+  const reasonsHtml=res.reasons.length?`<ul class="reason-list">${res.reasons.map(r=>`<li class="reason-item sev-${r.severity}"><div><strong>${esc(r.category)}</strong><div style="color:#475569;font-size:.83rem;">${esc(r.detail)}</div></div><strong style="white-space:nowrap;">+${r.points}</strong></li>`).join("")}</ul>`:`<div class="reason-item" style="border-left:4px solid var(--safe);"><div><strong>No Major Red Flags</strong></div></div>`;
+  return `<div class="result-panel"><div class="result-banner status-${res.risk_color}"><div><span class="badge badge-${res.risk_color}">${esc(res.scan_type)}</span><h3 style="margin:6px 0 0;">${esc(res.risk_level)}</h3></div><div style="display:flex;align-items:center;gap:12px;"><button class="btn btn-secondary btn-sm" type="button" onclick="window.print()">Print / Save PDF</button><div class="score-circle"><strong>${res.risk_score}</strong><span>/ 100</span></div></div></div><div class="result-body"><div class="meter-bar"><div class="meter-fill ${res.risk_color}" style="width:${Math.max(4,res.risk_score)}%"></div></div>${parsedHtml}<h4 style="margin:12px 0 8px;">Detected Factors</h4>${reasonsHtml}<h4 style="margin:14px 0 6px;">Recommendations</h4><ul style="margin:0;padding-left:18px;font-size:.87rem;color:#475569;">${res.recommendations.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+}
+
+function fillMsgSample(k){
+  const map={safe:"Hi Rahul, are we meeting in the library at 4 PM to review our MSBTE project PPT?",susp:"Congratulations! Claim your special cashback reward worth Rs. 2500 today: https://bit.ly/3xDemoOffer",high:"URGENT!!! Your SBI bank account will be blocked today! Update KYC at http://sbi-kyc-verify.top/login and share your OTP & PAN card!",leet:"Plz share ur 0tp to v3r1fy your b4nk account urgently!"};
+  document.getElementById("msgText").value=map[k]||"";
+}
+function fillUrlSample(u){ document.getElementById("urlInput").value=u; }
+function fillEmailSample(k){
+  if(k==="safe"){emSender.value="Dr. Deshmukh <hod@college.edu.in>";emReply.value="";emSubject.value="Project Submission Schedule";emBody.value="Hello students, please submit your report draft by Friday at 11 AM.";}
+  else{emSender.value="SBI Security Alert <sbi.security-alert@gmail.com>";emReply.value="collector@fake-bank.xyz";emSubject.value="URGENT: ACCOUNT SUSPENDED - VERIFY NOW";emBody.value="Dear Customer, your account will be terminated. Share your password, OTP, CVV at http://onlinesbi-verify.top/login or open invoice.docm and enable macros.";}
+}
+
+function fillQrSample(p){ document.getElementById("qrPayload").value=p; }
+function analyzeQr(raw){
+  raw=(raw||"").trim(); if(!raw) return null;
+  if(/^upi:\/\//i.test(raw)){
+    let score=18; const reasons=[{category:"UPI Payment QR Code",detail:"Entering your UPI PIN always DEDUCTS money — never receives it.",points:18,severity:"warning"}];
+    let pa="",pn="",am="",tn="",mc="";
+    try{const u=new URL(raw); pa=u.searchParams.get("pa")||""; pn=u.searchParams.get("pn")||""; am=u.searchParams.get("am")||""; tn=u.searchParams.get("tn")||""; mc=u.searchParams.get("mc")||"";}catch{}
+    const amt=parseFloat(am||"0");
+    if(amt>=10000){score+=24;reasons.push({category:"High Pre-Filled Amount",detail:`Pre-filled amount Rs. ${amt.toLocaleString()}.`,points:24,severity:"danger"});}
+    else if(amt>0){score+=10;reasons.push({category:"Pre-Filled Amount",detail:`Pre-filled amount Rs. ${amt.toLocaleString()}.`,points:10,severity:"warning"});}
+    if(/\b(refund|cashback|reward|prize|lottery|kyc|receive|claim|bonus|verify|fine|arrest)\b/i.test(pn+" "+tn+" "+pa)){score+=28;reasons.push({category:"Deceptive Refund / Lure Terms",detail:"You never pay via UPI PIN to claim a refund or cashback.",points:28,severity:"danger"});}
+    if(!mc){score+=8;reasons.push({category:"Personal Handle",detail:"No merchant code present.",points:8,severity:"warning"});}
+    return finalize("QR/UPI",score,reasons,{scheme:"upi",host:pa||"(missing)",root_domain:pn||"(unknown)",length:raw.length});
+  }
+  return /^https?:/i.test(raw)||(!raw.includes(" ")&&raw.includes(".")) ? analyzeUrl(raw) : analyzeMessage(raw,"QR");
+}
+document.getElementById("qrForm").addEventListener("submit",e=>{e.preventDefault();const p=qrPayload.value.trim();const r=analyzeQr(p);if(!r)return;r.scan_type="QR/UPI";qrResult.innerHTML=renderResult(r);saveScan("QR/UPI",p,r);});
+document.getElementById("msgForm").addEventListener("submit",e=>{e.preventDefault();const t=msgText.value.trim();if(t.length<5)return;const r=analyzeMessage(t,msgChannel.value);msgResult.innerHTML=renderResult(r);saveScan("Message",`[${msgChannel.value}] ${t}`,r);});
+document.getElementById("urlForm").addEventListener("submit",e=>{e.preventDefault();const u=urlInput.value.trim();const r=analyzeUrl(u);if(!r){urlResult.innerHTML='<div class="card" style="color:var(--danger);">Please enter a valid URL.</div>';return;}urlResult.innerHTML=renderResult(r);saveScan("URL",u,r);});
+document.getElementById("emailForm").addEventListener("submit",e=>{e.preventDefault();const r=analyzeEmail(emSender.value,emReply.value,emSubject.value,emBody.value);emailResult.innerHTML=renderResult(r);saveScan("Email",(emSender.value?emSender.value+" — ":"")+(emSubject.value||emBody.value),r);});
+
+function drawCharts(scans){
+  const tc=document.getElementById("typeChart"), rc=document.getElementById("riskChart");
+  if(!tc||!rc) return;
+  const counts={Message:0,URL:0,Email:0}, risks={Safe:0,Suspicious:0,"High Risk":0};
+  scans.forEach(s=>{if(counts[s.scan_type]!=null)counts[s.scan_type]++; if(risks[s.risk_level]!=null)risks[s.risk_level]++;});
+  // Bar
+  const r1=tc.getBoundingClientRect(); tc.width=Math.max(220,r1.width)*2; tc.height=210*2;
+  const c1=tc.getContext("2d"); c1.scale(2,2); const w1=tc.width/2;
+  const vals=[counts.Message,counts.URL,counts.Email], lbls=["Messages","URLs","Emails"], cols=["#2563eb","#0ea5e9","#6366f1"];
+  const mx=Math.max(4,...vals), slot=(w1-48)/3;
+  vals.forEach((v,i)=>{const h=(v/mx)*140, x=32+i*slot+slot*0.2, bw=slot*0.6; c1.fillStyle=cols[i]; c1.fillRect(x,170-h,bw,h); c1.fillStyle="#0f172a"; c1.font="700 12px sans-serif"; c1.textAlign="center"; c1.fillText(v,x+bw/2,163-h); c1.fillStyle="#475569"; c1.font="600 11px sans-serif"; c1.fillText(lbls[i],x+bw/2,190);});
+  // Donut
+  const r2=rc.getBoundingClientRect(); rc.width=Math.max(220,r2.width)*2; rc.height=210*2;
+  const c2=rc.getContext("2d"); c2.scale(2,2); const w2=rc.width/2, cx=w2/2, cy=105, rad=68;
+  const rv=[risks.Safe,risks.Suspicious,risks["High Risk"]], rcols=["#059669","#d97706","#dc2626"], tot=rv.reduce((a,b)=>a+b,0);
+  if(!tot){c2.beginPath();c2.arc(cx,cy,rad,0,Math.PI*2);c2.strokeStyle="#e2e8f0";c2.lineWidth=22;c2.stroke();c2.fillStyle="#64748b";c2.font="600 13px sans-serif";c2.textAlign="center";c2.fillText("No scans yet",cx,cy+4);}
+  else{let a=-Math.PI/2; rv.forEach((v,i)=>{if(!v)return;const sl=(v/tot)*Math.PI*2;c2.beginPath();c2.arc(cx,cy,rad,a,a+sl);c2.strokeStyle=rcols[i];c2.lineWidth=22;c2.stroke();a+=sl;});c2.fillStyle="#0f172a";c2.font="800 22px sans-serif";c2.textAlign="center";c2.fillText(tot,cx,cy+7);}
+}
+
+function refreshDashboard(){
+  const scans=loadScans();
+  kpiTotal.textContent=scans.length;
+  kpiSafe.textContent=scans.filter(s=>s.risk_level==="Safe").length;
+  kpiSuspicious.textContent=scans.filter(s=>s.risk_level==="Suspicious").length;
+  kpiDanger.textContent=scans.filter(s=>s.risk_level==="High Risk").length;
+  drawCharts(scans);
+  const recent=scans.slice(0,6);
+  recentScansBox.innerHTML=recent.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Preview</th><th>Score</th><th>Level</th></tr></thead><tbody>${recent.map(r=>`<tr><td style="white-space:nowrap;color:#64748b;font-size:.8rem;">${esc(r.created_at)}</td><td><span class="badge badge-type">${esc(r.scan_type)}</span></td><td class="preview-cell">${esc(r.input_preview)}</td><td><strong>${r.risk_score}/100</strong></td><td><span class="badge badge-${colorOf(r.risk_level)}">${esc(r.risk_level)}</span></td></tr>`).join("")}</tbody></table></div>`:`<p style="color:#64748b;text-align:center;padding:22px 0;margin:0;">No scans yet. Try Message, URL, or Email Scanner!</p>`;
+}
+
+function renderHistory(){
+  const q=histSearch.value.trim().toLowerCase(), t=histType.value, rk=histRisk.value;
+  const rows=loadScans().filter(r=>(!t||r.scan_type===t)&&(!rk||r.risk_level===rk)&&(!q||r.input_preview.toLowerCase().includes(q)));
+  historyTableBox.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Preview</th><th>Score</th><th>Level</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap;color:#64748b;font-size:.8rem;">${esc(r.created_at)}</td><td><span class="badge badge-type">${esc(r.scan_type)}</span></td><td class="preview-cell">${esc(r.input_preview)}</td><td><strong>${r.risk_score}/100</strong></td><td><span class="badge badge-${colorOf(r.risk_level)}">${esc(r.risk_level)}</span></td><td><button class="btn btn-danger-outline btn-sm" onclick="delScan(${r.id})">Delete</button></td></tr>`).join("")}</tbody></table></div>`:`<p style="color:#64748b;text-align:center;padding:22px 0;margin:0;">No matching scan records.</p>`;
+}
+function delScan(id){ localStorage.setItem(STORAGE_KEY,JSON.stringify(loadScans().filter(r=>r.id!==id))); refreshDashboard(); renderHistory(); }
+["histSearch","histType","histRisk"].forEach(id=>document.getElementById(id).addEventListener("input",renderHistory));
+document.getElementById("clearHistoryBtn").addEventListener("click",()=>{if(confirm("Clear all local scans?")){localStorage.removeItem(STORAGE_KEY);refreshDashboard();renderHistory();}});
+function exportCSV(){
+  const rows=[["ID","Date","Type","Preview","Score","Risk Level"],...loadScans().map(r=>[r.id,r.created_at,r.scan_type,`"${(r.input_preview||"").replace(/"/g,'""')}"`,r.risk_score,r.risk_level])];
+  const blob=new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="shieldguard_scan_history.csv"; a.click();
+}
+document.getElementById("exportCsvBtn").addEventListener("click",exportCSV);
+document.getElementById("exportCsvBtnTop").addEventListener("click",exportCSV);
+
+// Quiz
+const QUIZ=[
+  {q:"An SMS warns your bank account will be blocked unless you update KYC via bit.ly. What do you do?",o:["Click quickly & enter OTP","Ignore it & check the official bank app","Call the number in the SMS"],a:1},
+  {q:"Does entering your UPI PIN after scanning a QR code receive money?",o:["Yes","No — PIN always sends/deducts money"],a:1},
+  {q:"Which URL is a typosquatting phishing site?",o:["https://www.paypal.com/signin","https://paypa1-secure.com/login"],a:1},
+  {q:"What is India's National Cyber Crime Helpline?",o:["1930","139","198"],a:0}
+];
+let qi=0, qs=0;
+function renderQuiz(){
+  const box=document.getElementById("quizBox");
+  if(qi>=QUIZ.length){box.innerHTML=`<div style="text-align:center;padding:18px;"><h3>Score: ${qs} / ${QUIZ.length}</h3><button class="btn btn-primary btn-sm" onclick="qi=0;qs=0;renderQuiz()">Retake Quiz</button></div>`;return;}
+  const it=QUIZ[qi];
+  box.innerHTML=`<p style="font-weight:700;margin:0 0 10px;">Q${qi+1}/${QUIZ.length}: ${esc(it.q)}</p>${it.o.map((opt,i)=>`<button class="quiz-option" onclick="ansQuiz(${i})">${esc(opt)}</button>`).join("")}`;
+}
+window.ansQuiz=i=>{const it=QUIZ[qi]; if(i===it.a)qs++; qi++; renderQuiz();};
+renderQuiz();
+refreshDashboard();
+window.addEventListener("resize",()=>drawCharts(loadScans()));
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Security — ShieldGuard{% endblock %}
+{% block page_title %}Profile &amp; Account Security{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Account Settings</h2>
+    <p>Manage your display name, password policy, personal stats, and account data.</p>
+  </div>
+</div>
+
+<div class="grid-kpi" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+  <div class="kpi-card"><div><div class="kpi-label">Username</div><div style="font-size:1.25rem;font-weight:800;margin-top:4px;">@{{ current_user.username }}</div></div></div>
+  <div class="kpi-card"><div><div class="kpi-label">Total Scans</div><div class="kpi-value">{{ stats.total }}</div></div></div>
+  <div class="kpi-card kpi-danger"><div><div class="kpi-label">High Risk Found</div><div class="kpi-value">{{ stats.high_risk }}</div></div></div>
+  <div class="kpi-card kpi-safe"><div><div class="kpi-label">Trusted Entries</div><div class="kpi-value">{{ stats.trusted_count }}</div></div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 class="card-title mb-16">Update Profile</h3>
+    <form method="POST" action="{{ url_for('account.profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="update_name">
+
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name</label>
+        <input class="form-control" type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-control" type="text" value="{{ current_user.email }}" disabled>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Member Since</label>
+        <input class="form-control" type="text" value="{{ current_user.created_at }}" disabled>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Name</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title mb-16">Change Password</h3>
+    <form method="POST" action="{{ url_for('account.profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="change_password">
+
+      <div class="form-group">
+        <label class="form-label" for="current_password">Current Password</label>
+        <input class="form-control" type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password</label>
+        <input class="form-control" type="password" id="new_password" name="new_password" placeholder="Min 8 chars, letters + numbers" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm New Password</label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-20" style="border-color:#fecaca;background:#fffafa;">
+  <h3 class="card-title" style="color:#991b1b;">Danger Zone — Delete Account</h3>
+  <p class="card-subtitle mb-16">Permanently deletes your profile, trusted allowlist, and all saved scan records.</p>
+  <form method="POST" action="{{ url_for('account.profile') }}" data-confirm="Permanently delete your account and all data? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="delete_account">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input class="form-control" style="max-width:280px;" type="password" name="confirm_delete_password" placeholder="Confirm your password" required>
+      <button type="submit" class="btn btn-danger-outline">Delete Account Permanently</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

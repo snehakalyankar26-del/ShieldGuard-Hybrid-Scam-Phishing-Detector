@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Message Scam Scanner — ShieldGuard{% endblock %}
+{% block page_title %}Message Scam Detection{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Scam Message Analyzer</h2>
+    <p>Paste any suspicious SMS, WhatsApp forward, or social media message to detect urgency, OTP traps, obfuscated words, and hidden links.</p>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="samples-bar">
+    <span class="samples-label">Demo Samples:</span>
+    {% for s in samples %}
+      <button type="button"
+              class="sample-btn kind-{{ s.kind }}"
+              data-sample-fill="message"
+              data-channel="{{ s.channel }}"
+              data-text="{{ s.text }}">
+        {{ s.label }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div id="scanErrorBox" class="alert alert-danger mb-16" style="display:none;"></div>
+
+  <form method="POST" action="{{ url_for('scanners.scan_message') }}" data-api-endpoint="{{ url_for('scanners.api_scan_message') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-group" style="max-width:260px;">
+      <label class="form-label" for="channel">Message Channel</label>
+      <select class="form-control" id="channel" name="channel">
+        {% for ch in ('SMS', 'WhatsApp', 'Social Media', 'Other') %}
+          <option value="{{ ch }}" {% if channel == ch %}selected{% endif %}>{{ ch }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="message">Message Content</label>
+      <textarea class="form-control" id="message" name="message" rows="5" placeholder="Paste the SMS, WhatsApp message, or chat text here..." required>{{ message_text }}</textarea>
+      <div class="form-hint">We also extract and analyze any embedded URLs inside the message automatically.</div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Analyze Message</button>
+      <button type="reset" class="btn btn-secondary">Clear</button>
+    </div>
+  </form>
+</div>
+
+<div id="scanResultContainer">
+  {% if result %}
+  <div class="result-panel">
+    <div class="result-banner status-{{ result.risk_color }}">
+      <div class="result-verdict">
+        <span class="badge badge-{{ result.risk_color }}" style="margin-bottom:8px;">Message Analysis</span>
+        <h3>{{ result.risk_level }}</h3>
+        <p>
+          {% if result.risk_level == 'Safe' %}
+            No strong scam or phishing indicators were detected. Still practice normal caution.
+          {% elif result.risk_level == 'Suspicious' %}
+            Several caution flags were found. Verify independently before clicking or replying.
+          {% else %}
+            Strong scam signals detected. Do NOT share credentials, pay money, or click links.
+          {% endif %}
+        </p>
+      </div>
+      <div class="score-gauge">
+        <div class="score-circle">
+          <strong>{{ result.risk_score }}</strong>
+          <span>/ 100</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="meter-bar">
+        <div class="meter-fill {{ result.risk_color }}" style="width:{{ [4, result.risk_score]|max }}%"></div>
+      </div>
+
+      {% if result.ml_analysis and result.ml_analysis.available %}
+      <div style="margin-bottom:14px;padding:11px 14px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;font-size:0.86rem;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+        <div><strong>Hybrid ML Assessment:</strong> {{ result.ml_analysis.model_name }} predicts <strong>{{ result.ml_analysis.scam_probability_pct }}%</strong> scam probability ({{ result.ml_analysis.prediction }}).</div>
+        <span class="badge badge-type">Rule Score: {{ result.rule_score }} &rarr; Blended: {{ result.risk_score }}</span>
+      </div>
+      {% endif %}
+
+      {% if result.matched_keywords %}
+      <div class="result-section-title">Matched Scam Indicators</div>
+      <div class="chip-list">
+        {% for kw in result.matched_keywords %}
+          <span class="chip">{{ kw }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="result-section-title">Detected Risk Factors ({{ result.reasons|length }})</div>
+      {% if result.reasons %}
+      <ul class="reason-list">
+        {% for r in result.reasons %}
+        <li class="reason-item sev-{{ 'danger' if r.severity == 'danger' else 'warning' }}">
+          <div>
+            <strong>{{ r.category }}</strong>
+            <div style="color:#475569;font-size:0.84rem;margin-top:2px;">{{ r.detail }}</div>
+          </div>
+          <span class="reason-pts">+{{ r.points }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="reason-item sev-pass">
+        <div><strong>No Major Red Flags</strong><div style="color:#475569;font-size:0.84rem;margin-top:2px;">No high-risk scam patterns detected.</div></div>
+      </div>
+      {% endif %}
+
+      {% if result.urls_analyzed %}
+      <div class="result-section-title">Embedded URLs Analyzed ({{ result.urls_analyzed|length }})</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>URL</th><th>Score</th><th>Level</th><th>Flags</th></tr></thead>
+          <tbody>
+            {% for u in result.urls_analyzed %}
+            <tr>
+              <td class="mono" style="word-break:break-all;max-width:260px;">{{ u.url }}</td>
+              <td><strong>{{ u.risk_score }}/100</strong></td>
+              <td><span class="badge badge-{{ 'safe' if u.risk_level == 'Safe' else ('suspicious' if u.risk_level == 'Suspicious' else 'high-risk') }}">{{ u.risk_level }}</span></td>
+              <td style="color:#475569;font-size:0.82rem;">{{ u.flags|join(', ') if u.flags else 'None' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <div class="result-section-title">Safety Recommendations</div>
+      <ul class="rec-list">
+        {% for rec in result.recommendations %}
+          <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+      <div class="disclaimer-box">{{ result.disclaimer }}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

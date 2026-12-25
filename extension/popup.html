@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ShieldGuard URL Checker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <strong>ShieldGuard</strong>
+    <span>Live Tab URL Inspector</span>
+  </header>
+
+  <main>
+    <div class="url-box" id="currentUrl">Reading current tab...</div>
+    <button id="checkBtn" type="button">Analyze Current Tab</button>
+    <div id="status" class="status"></div>
+    <div id="result"></div>
+    <div class="hint">
+      Connects to local backend: <code>http://127.0.0.1:5000</code><br>
+      Start it with <code>python app.py</code>.
+    </div>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "model_name": "TF-IDF + LogisticRegression",
+  "training_samples": 64,
+  "scam_samples": 32,
+  "safe_samples": 32,
+  "cv_folds": 5,
+  "accuracy": 85.9,
+  "precision": 84.6,
+  "recall": 91.4,
+  "f1": 86.0
+}

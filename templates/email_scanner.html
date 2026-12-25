@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Email Phishing Scanner — ShieldGuard{% endblock %}
+{% block page_title %}Email Scam &amp; Phishing Detection{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Email Phishing Analyzer</h2>
+    <p>Inspect sender addresses, Reply-To mismatches, alarmist subjects, sensitive data requests, risky attachment lures, and embedded URLs.</p>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="samples-bar">
+    <span class="samples-label">Demo Samples:</span>
+    {% for s in samples %}
+      <button type="button"
+              class="sample-btn kind-{{ s.kind }}"
+              data-sample-fill="email"
+              data-sender="{{ s.sender }}"
+              data-reply-to="{{ s.reply_to }}"
+              data-subject="{{ s.subject }}"
+              data-body="{{ s.body }}">
+        {{ s.label }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div id="scanErrorBox" class="alert alert-danger mb-16" style="display:none;"></div>
+
+  <form method="POST" action="{{ url_for('scanners.scan_email') }}" data-api-endpoint="{{ url_for('scanners.api_scan_email') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="sender">Sender (From)</label>
+        <input class="form-control" type="text" id="sender" name="sender" value="{{ form_data.sender }}" placeholder="e.g. SBI Alert <alert@gmail.com>">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reply_to">Reply-To Address (Optional)</label>
+        <input class="form-control" type="text" id="reply_to" name="reply_to" value="{{ form_data.reply_to }}" placeholder="e.g. verify@fake-domain.xyz">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="subject">Subject Line</label>
+      <input class="form-control" type="text" id="subject" name="subject" value="{{ form_data.subject }}" placeholder="e.g. URGENT: Account suspended">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="body">Email Body</label>
+      <textarea class="form-control" id="body" name="body" rows="6" placeholder="Paste the full email text here...">{{ form_data.body }}</textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Analyze Email</button>
+      <button type="reset" class="btn btn-secondary">Clear</button>
+    </div>
+  </form>
+</div>
+
+<div id="scanResultContainer">
+  {% if result %}
+  <div class="result-panel">
+    <div class="result-banner status-{{ result.risk_color }}">
+      <div class="result-verdict">
+        <span class="badge badge-{{ result.risk_color }}" style="margin-bottom:8px;">Email Analysis</span>
+        <h3>{{ result.risk_level }}</h3>
+        <p>{{ result.subject }}</p>
+      </div>
+      <div class="score-gauge">
+        <div class="score-circle">
+          <strong>{{ result.risk_score }}</strong>
+          <span>/ 100</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="meter-bar">
+        <div class="meter-fill {{ result.risk_color }}" style="width:{{ [4, result.risk_score]|max }}%"></div>
+      </div>
+
+      {% if result.sensitive_requests %}
+      <div class="result-section-title">Sensitive Information Requested</div>
+      <div class="chip-list">
+        {% for item in result.sensitive_requests %}
+          <span class="chip">{{ item }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="result-section-title">Detected Risk Factors ({{ result.reasons|length }})</div>
+      {% if result.reasons %}
+      <ul class="reason-list">
+        {% for r in result.reasons %}
+        <li class="reason-item sev-{{ 'danger' if r.severity == 'danger' else 'warning' }}">
+          <div>
+            <strong>{{ r.category }}</strong>
+            <div style="color:#475569;font-size:0.84rem;margin-top:2px;">{{ r.detail }}</div>
+          </div>
+          <span class="reason-pts">+{{ r.points }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="reason-item sev-pass">
+        <div><strong>No Major Red Flags</strong><div style="color:#475569;font-size:0.84rem;margin-top:2px;">No major phishing indicators detected.</div></div>
+      </div>
+      {% endif %}
+
+      <div class="result-section-title">Email Security Indicators</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Area</th><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
+          <tbody>
+            {% for ind in result.indicators %}
+            <tr>
+              <td>{{ ind.group }}</td>
+              <td><strong>{{ ind.title }}</strong></td>
+              <td><span class="badge badge-{{ ind.status }}">{{ ind.status|upper }}</span></td>
+              <td style="color:#475569;">{{ ind.detail }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="result-section-title">Safety Recommendations</div>
+      <ul class="rec-list">
+        {% for rec in result.recommendations %}
+          <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+      <div class="disclaimer-box">{{ result.disclaimer }}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

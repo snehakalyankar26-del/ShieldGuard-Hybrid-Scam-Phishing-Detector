@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Safety Awareness Hub — ShieldGuard{% endblock %}
+{% block page_title %}Digital Safety Awareness Hub{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Stay One Step Ahead of Scammers</h2>
+    <p>Learn the most common online fraud patterns, red flags to watch for, and test your knowledge with our interactive quiz.</p>
+  </div>
+</div>
+
+<!-- Emergency Banner -->
+<div class="card mb-20" style="background:linear-gradient(135deg,#fef2f2,#fff7ed);border-color:#fecaca;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+    <div>
+      <strong style="color:#991b1b;font-size:1rem;">Victim of online financial fraud or cybercrime?</strong>
+      <div style="color:#7f1d1d;font-size:0.88rem;margin-top:3px;">Act immediately during the golden hour — call the National Cyber Crime Helpline <strong>1930</strong> or file a complaint at <strong>cybercrime.gov.in</strong>.</div>
+    </div>
+    <span class="badge badge-high-risk" style="font-size:0.9rem;padding:8px 16px;">Helpline: 1930</span>
+  </div>
+</div>
+
+<!-- Threat Guides -->
+<div class="grid-3 mb-20">
+  <div class="tip-card">
+    <h4>1. Bank &amp; KYC Urgency Scams</h4>
+    <p>Messages threatening account/SIM suspension unless you click a link immediately.</p>
+    <ul>
+      <li>Banks never ask for OTP, CVV, or PIN via SMS.</li>
+      <li>Always open your official banking app directly.</li>
+      <li>Watch for words like "blocked today" or "update KYC".</li>
+    </ul>
+  </div>
+
+  <div class="tip-card">
+    <h4>2. Phishing &amp; Lookalike URLs</h4>
+    <p>Fake login pages mimicking trusted brands with subtle spelling tricks.</p>
+    <ul>
+      <li>Check the root domain right before the first <code>/</code>.</li>
+      <li>Watch out for <code>1</code> vs <code>l</code>, <code>0</code> vs <code>o</code>, and <code>@</code> symbols.</li>
+      <li>Be cautious with shortened links (<code>bit.ly</code>, <code>tinyurl</code>).</li>
+    </ul>
+  </div>
+
+  <div class="tip-card">
+    <h4>3. QR &amp; Remote Access Traps</h4>
+    <p>Scammers trick victims into scanning QR codes or installing AnyDesk/TeamViewer.</p>
+    <ul>
+      <li>Entering your UPI PIN always <strong>sends</strong> money.</li>
+      <li>Never install unknown <code>.apk</code> files from chat apps.</li>
+      <li>Refuse screen-sharing requests from unknown callers.</li>
+    </ul>
+  </div>
+
+  <div class="tip-card">
+    <h4>4. "Digital Arrest" Threats</h4>
+    <p>Impersonators posing as CBI, Police, or Customs threatening fake arrest warrants.</p>
+    <ul>
+      <li>No law enforcement agency conducts arrests over video call.</li>
+      <li>Disconnect immediately and verify with local police.</li>
+      <li>Never transfer money to "clear your name".</li>
+    </ul>
+  </div>
+
+  <div class="tip-card">
+    <h4>5. Job, Task &amp; Crypto Scams</h4>
+    <p>Offers promising easy daily income for liking videos, rating hotels, or crypto doubling.</p>
+    <ul>
+      <li>Guaranteed high returns are almost always scams.</li>
+      <li>Never pay an advance/registration fee for a job.</li>
+      <li>Avoid suspicious Telegram investment groups.</li>
+    </ul>
+  </div>
+
+  <div class="tip-card">
+    <h4>6. Email Spoofing &amp; Attachments</h4>
+    <p>Official-looking emails sent from free webmail accounts or macro-enabled files.</p>
+    <ul>
+      <li>Compare Display Name vs actual email address.</li>
+      <li>Check whether Reply-To points to a different domain.</li>
+      <li>Never enable macros in unsolicited <code>.docm</code>/<code>.xlsm</code> files.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Interactive Quiz -->
+<div class="card mb-20">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Interactive Cyber Safety Quiz</h3>
+      <p class="card-subtitle">6 quick real-world scenarios to test how well you spot scams</p>
+    </div>
+  </div>
+  <div id="quizContainer"></div>
+</div>
+
+{% if ml_metrics and ml_metrics.accuracy %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Hybrid ML Model Performance (For Viva / Report)</h3>
+      <p class="card-subtitle">{{ ml_metrics.model_name }} evaluated with {{ ml_metrics.cv_folds }}-fold Stratified Cross-Validation on {{ ml_metrics.training_samples }} balanced English, Hinglish &amp; Marathi samples</p>
+    </div>
+  </div>
+  <div class="grid-kpi" style="margin-bottom:0;">
+    <div class="kpi-card kpi-safe"><div><div class="kpi-label">Accuracy</div><div class="kpi-value">{{ ml_metrics.accuracy }}%</div></div></div>
+    <div class="kpi-card"><div><div class="kpi-label">Precision</div><div class="kpi-value">{{ ml_metrics.precision }}%</div></div></div>
+    <div class="kpi-card"><div><div class="kpi-label">Recall</div><div class="kpi-value">{{ ml_metrics.recall }}%</div></div></div>
+    <div class="kpi-card"><div><div class="kpi-label">F1 Score</div><div class="kpi-value">{{ ml_metrics.f1 }}%</div></div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

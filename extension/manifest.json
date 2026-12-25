@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ShieldGuard URL Scam Checker",
+  "version": "1.0.0",
+  "description": "Check the current browser tab URL against your local ShieldGuard Scam Detection Server.",
+  "permissions": ["activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://localhost:5000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Check URL with ShieldGuard"
+  }
+}

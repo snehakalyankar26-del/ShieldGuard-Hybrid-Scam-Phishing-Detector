@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}QR / UPI &amp; Screenshot Scanner — ShieldGuard{% endblock %}
+{% block page_title %}QR / UPI &amp; Screenshot Scanner{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>QR Code, UPI Payment &amp; Screenshot Inspector</h2>
+    <p>Paste a decoded UPI URI (<code>upi://pay?...</code>), QR link, or screenshot text — or upload an image file (PNG/JPG/WEBP, max 1 MB).</p>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="samples-bar">
+    <span class="samples-label">Demo Samples:</span>
+    {% for s in samples %}
+      <button type="button"
+              class="sample-btn kind-{{ s.kind }}"
+              data-sample-fill="qr"
+              data-payload="{{ s.payload }}">
+        {{ s.label }}
+      </button>
+    {% endfor %}
+  </div>
+
+  {% if not (media_caps.opencv_qr or media_caps.pyzbar_qr or media_caps.ocr_tesseract) %}
+  <div class="alert alert-info mb-16">
+    <span><strong>Note:</strong> Direct image QR/OCR decoding uses optional libraries (<code>opencv-python</code>, <code>pyzbar</code>, or <code>pytesseract</code>). Pasting QR/UPI text or links works 100% offline right away!</span>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('scanners.scan_qr') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-group">
+      <label class="form-label" for="payload">QR Payload / UPI URI / Screenshot Text</label>
+      <textarea class="form-control mono" id="payload" name="payload" rows="4" placeholder="e.g. upi://pay?pa=merchant@ybl&pn=Shop&am=500 or paste any QR link/text...">{{ payload_input }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="image">Upload QR Code or Scam Screenshot (Optional, max 1 MB)</label>
+      <input class="form-control" type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp">
+      <div class="form-hint">Images are inspected in memory only — never permanently saved to disk.</div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Analyze QR / UPI</button>
+      <button type="reset" class="btn btn-secondary">Clear</button>
+    </div>
+  </form>
+</div>
+
+<div id="scanResultContainer">
+  {% if result %}
+  <div class="result-panel">
+    <div class="result-banner status-{{ result.risk_color }}">
+      <div class="result-verdict">
+        <span class="badge badge-{{ result.risk_color }}" style="margin-bottom:8px;">{{ result.payload_kind or 'QR/UPI Analysis' }}</span>
+        <h3>{{ result.risk_level }}</h3>
+        <p class="mono" style="word-break:break-all;">{{ result.payload }}</p>
+      </div>
+      <div class="score-gauge">
+        <div class="score-circle">
+          <strong>{{ result.risk_score }}</strong>
+          <span>/ 100</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="meter-bar">
+        <div class="meter-fill {{ result.risk_color }}" style="width:{{ [4, result.risk_score]|max }}%"></div>
+      </div>
+
+      {% if result.scan_id %}
+      <div style="margin-bottom:14px;">
+        <a href="{{ url_for('history.history_pdf', scan_id=result.scan_id) }}" class="btn btn-secondary btn-sm">Download PDF Safety Report</a>
+      </div>
+      {% endif %}
+
+      {% if result.parsed %}
+      <div class="result-section-title">Parsed Payload Details</div>
+      <div class="parsed-grid">
+        {% for k, v in result.parsed.items() %}
+          <div class="parsed-cell"><label>{{ k|replace('_', ' ') }}</label><span>{{ v }}</span></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="result-section-title">Detected Risk Factors ({{ result.reasons|length }})</div>
+      {% if result.reasons %}
+      <ul class="reason-list">
+        {% for r in result.reasons %}
+        <li class="reason-item sev-{{ 'danger' if r.severity == 'danger' else 'warning' }}">
+          <div>
+            <strong>{{ r.category }}</strong>
+            <div style="color:#475569;font-size:0.84rem;margin-top:2px;">{{ r.detail }}</div>
+          </div>
+          <span class="reason-pts">+{{ r.points }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="reason-item sev-pass"><div><strong>No Major Red Flags</strong></div></div>
+      {% endif %}
+
+      <div class="result-section-title">Safety Recommendations</div>
+      <ul class="rec-list">
+        {% for rec in result.recommendations %}
+          <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+      <div class="disclaimer-box">{{ result.disclaimer }}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Trusted Allowlist — ShieldGuard{% endblock %}
+{% block page_title %}Trusted Allowlist{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Personal Trusted Domains &amp; Senders</h2>
+    <p>Add official college, workplace, or bank domains/emails you know and trust to reduce false-positive alerts during URL, Email, and QR scans.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 class="card-title mb-16">Add Trusted Entry</h3>
+    <form method="POST" action="{{ url_for('account.trusted') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-group">
+        <label class="form-label" for="item_type">Entry Type</label>
+        <select class="form-control" id="item_type" name="item_type">
+          <option value="domain">Domain (e.g. college.edu.in)</option>
+          <option value="email">Exact Email (e.g. hod@college.edu.in)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="value">Domain or Email Address</label>
+        <input class="form-control mono" type="text" id="value" name="value" placeholder="e.g. msbte.org.in" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="note">Note (Optional)</label>
+        <input class="form-control" type="text" id="note" name="note" placeholder="e.g. Official university portal">
+      </div>
+
+      <button type="submit" class="btn btn-primary">Add to Allowlist</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title mb-16">Saved Entries ({{ items|length }})</h3>
+    {% if items %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Value</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td><span class="badge badge-type">{{ item.item_type }}</span></td>
+            <td class="mono"><strong>{{ item.value }}</strong></td>
+            <td style="color:#64748b;font-size:0.82rem;">{{ item.note or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('account.delete_trusted', item_id=item.id) }}" style="margin:0;" data-confirm="Remove this entry from your allowlist?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <strong>Allowlist is empty</strong>
+      Add trusted domains or email addresses on the left.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

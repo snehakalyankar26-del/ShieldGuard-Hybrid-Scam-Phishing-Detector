@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ShieldGuard{% endblock %}
+{% block page_title %}Security Overview Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Hello, {{ current_user.full_name }}</h2>
+    <p>Monitor your scan statistics, risk trends, and recent detections in real time.</p>
+  </div>
+  <div class="form-actions">
+    <a href="{{ url_for('scanners.scan_message') }}" class="btn btn-primary btn-sm">+ New Scan</a>
+    <a href="{{ url_for('history.export_history') }}" class="btn btn-secondary btn-sm">Export CSV</a>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="grid-kpi">
+  <div class="kpi-card kpi-total">
+    <div>
+      <div class="kpi-label">Total Scans</div>
+      <div class="kpi-value" data-count="{{ stats.total }}">{{ stats.total }}</div>
+      <div class="kpi-meta">Avg. risk score: {{ stats.avg_score }}/100</div>
+    </div>
+    <div class="kpi-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-safe">
+    <div>
+      <div class="kpi-label">Safe</div>
+      <div class="kpi-value" data-count="{{ stats.safe }}">{{ stats.safe }}</div>
+      <div class="kpi-meta">Score 0–29</div>
+    </div>
+    <div class="kpi-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-suspicious">
+    <div>
+      <div class="kpi-label">Suspicious</div>
+      <div class="kpi-value" data-count="{{ stats.suspicious }}">{{ stats.suspicious }}</div>
+      <div class="kpi-meta">Score 30–64</div>
+    </div>
+    <div class="kpi-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+  </div>
+
+  <div class="kpi-card kpi-danger">
+    <div>
+      <div class="kpi-label">High Risk</div>
+      <div class="kpi-value" data-count="{{ stats.high_risk }}">{{ stats.high_risk }}</div>
+      <div class="kpi-meta">Score 65–100</div>
+    </div>
+    <div class="kpi-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Scanners -->
+<div class="card mb-20">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Quick Launch Scanners</h3>
+      <p class="card-subtitle">Choose what you want to check for fraud or phishing indicators</p>
+    </div>
+  </div>
+  <div class="quick-scan-grid">
+    <a href="{{ url_for('scanners.scan_message') }}" class="quick-scan-tile">
+      <div class="quick-tile-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <div>
+        <strong>Scan Message</strong>
+        <span>English, Hinglish, Marathi &amp; ML</span>
+      </div>
+    </a>
+
+    <a href="{{ url_for('scanners.scan_url') }}" class="quick-scan-tile">
+      <div class="quick-tile-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      </div>
+      <div>
+        <strong>Scan URL</strong>
+        <span>Spoofs, shorteners &amp; live expand</span>
+      </div>
+    </a>
+
+    <a href="{{ url_for('scanners.scan_email') }}" class="quick-scan-tile">
+      <div class="quick-tile-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      </div>
+      <div>
+        <strong>Scan Email</strong>
+        <span>Headers, Reply-To &amp; phishing</span>
+      </div>
+    </a>
+  </div>
+  <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+    <a href="{{ url_for('scanners.scan_qr') }}" class="btn btn-secondary btn-sm">Open QR / UPI &amp; Screenshot Scanner &rarr;</a>
+    {% if ml_metrics and ml_metrics.accuracy %}
+      <span class="badge badge-safe">Hybrid ML Model Active: {{ ml_metrics.accuracy }}% CV Accuracy (F1: {{ ml_metrics.f1 }}%)</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Offline Canvas Charts -->
+<div class="grid-charts">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">7-Day Scan Activity</h3>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>Total Scans</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>High Risk</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Risk Distribution</h3>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="riskChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>Safe</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>Suspicious</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>High Risk</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Scans by Type</h3>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="typeChart"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>Messages ({{ type_counts.Message }})</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#0ea5e9;"></span>URLs ({{ type_counts.URL }})</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#6366f1;"></span>Emails ({{ type_counts.Email }})</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#0d9488;"></span>QR/UPI ({{ type_counts['QR/UPI'] }})</span>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Scans Table -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Recent Scans</h3>
+      <p class="card-subtitle">Latest 8 checks saved in your history</p>
+    </div>
+    <a href="{{ url_for('history.history') }}" class="btn btn-secondary btn-sm">View All History</a>
+  </div>
+
+  {% if recent_scans %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date &amp; Time</th>
+          <th>Type</th>
+          <th>Preview</th>
+          <th>Risk Score</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recent_scans %}
+        <tr>
+          <td style="white-space:nowrap;color:#64748b;font-size:0.82rem;">{{ row.created_at }}</td>
+          <td><span class="badge badge-type">{{ row.scan_type }}</span></td>
+          <td class="preview-cell" title="{{ row.input_preview }}">{{ row.input_preview }}</td>
+          <td><strong>{{ row.risk_score }}/100</strong></td>
+          <td>
+            <span class="badge badge-{{ 'safe' if row.risk_level == 'Safe' else ('suspicious' if row.risk_level == 'Suspicious' else 'high-risk') }}">
+              {{ row.risk_level }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No scans recorded yet</strong>
+    Try one of the quick scanners above to analyze a message, URL, or email.
+  </div>
+  {% endif %}
+</div>
+
+<script type="application/json" id="dashboardChartData">{{ chart_data | tojson }}</script>
+{% endblock %}
