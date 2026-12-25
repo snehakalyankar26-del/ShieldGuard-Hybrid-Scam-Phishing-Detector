@@ -2,6 +2,8 @@
 
 > ShieldGuard is a hybrid web app that detects scam messages (English, Hinglish & Marathi), phishing URLs, spoofed emails, and fake QR/UPI payment codes using weighted heuristics and scikit-learn ML. Includes risk scoring, trusted allowlist, PDF/CSV reports, cyber safety quiz, browser extension, and offline standalone HTML.
 
+🚀 **Live Demo:** [https://shieldguard-hybrid-scam-phishing-detector.onrender.com](https://shieldguard-hybrid-scam-phishing-detector.onrender.com) *(click **Create a free account** to register, or sign in with `demo` / `Demo@1234` when seeded — free Render instances may take ~30–50s to wake up)*
+
 Built as a **Final-Year Diploma in Computer Engineering Project (MSBTE)**.
 
 ---
