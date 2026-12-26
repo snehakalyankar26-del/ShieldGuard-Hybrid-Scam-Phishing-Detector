@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Spam Call Detector — ShieldGuard{% endblock %}
+{% block page_title %}Spam Call &amp; Fraud Number Detector{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <div>
+    <h2>Spam Call &amp; Voice Scam Analyzer</h2>
+    <p>Inspect suspicious phone numbers (TRAI <code>140x</code>/<code>160x</code>, international prefixes, fake digit patterns), community spam reports, and fraud call scripts (Digital Arrest, TRAI SIM block, FedEx parcel, Bank KYC).</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="samples-bar">
+      <span class="samples-label">Samples:</span>
+      {% for s in samples %}
+        <button type="button"
+                class="sample-btn kind-{{ s.kind }}"
+                data-sample-fill="call"
+                data-phone="{{ s.phone }}"
+                data-claim="{{ s.claim }}"
+                data-transcript="{{ s.transcript }}">
+          {{ s.label }}
+        </button>
+      {% endfor %}
+    </div>
+
+    <div id="scanErrorBox" class="alert alert-danger mb-16" style="display:none;"></div>
+
+    <form method="POST" action="{{ url_for('scanners.scan_call') }}" data-api-endpoint="{{ url_for('scanners.api_scan_call') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="phone_number">Phone Number</label>
+          <input class="form-control mono" type="text" id="phone_number" name="phone_number" value="{{ form_data.phone_number }}" placeholder="e.g. +91 9876543210 or 1409876543">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="caller_claim">Who did they claim to be? (Optional)</label>
+          <input class="form-control" type="text" id="caller_claim" name="caller_claim" value="{{ form_data.caller_claim }}" placeholder="e.g. CBI Officer, SBI Bank, TRAI">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="transcript">What did the caller say? (Optional)</label>
+        <textarea class="form-control" id="transcript" name="transcript" rows="4" placeholder="Paste or type key lines from the call (English, Hinglish, or Marathi)...">{{ form_data.transcript }}</textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Analyze Call</button>
+        <button type="reset" class="btn btn-secondary">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title mb-16">Report a Spam / Scam Number</h3>
+    <p class="card-subtitle mb-16">Help protect other ShieldGuard users by logging confirmed fraud numbers into the local community database.</p>
+    <form method="POST" action="{{ url_for('scanners.report_spam_call') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-group">
+        <label class="form-label" for="report_phone">Phone Number to Report</label>
+        <input class="form-control mono" type="text" id="report_phone" name="phone_number" placeholder="e.g. +91 9123456789" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="report_category">Scam Category</label>
+        <select class="form-control" id="report_category" name="category">
+          <option>Digital Arrest / Police Scam</option>
+          <option>Bank / KYC / OTP Fraud</option>
+          <option>TRAI / SIM Block Scam</option>
+          <option>FedEx / Customs Parcel Scam</option>
+          <option>Telemarketing / Loan Spam</option>
+          <option>Lottery / Job Scam</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="report_note">Short Note (Optional)</label>
+        <input class="form-control" type="text" id="report_note" name="note" placeholder="e.g. Demanded OTP for KYC update">
+      </div>
+
+      <button type="submit" class="btn btn-danger-outline">Report Number</button>
+    </form>
+
+    {% if recent_reports %}
+    <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+      <div class="result-section-title" style="margin-top:0;">Most Reported Numbers</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Number</th><th>Reports</th><th>Category</th></tr></thead>
+          <tbody>
+            {% for rep in recent_reports %}
+            <tr>
+              <td class="mono"><strong>{{ rep.phone_normalized }}</strong></td>
+              <td><span class="badge badge-high-risk">{{ rep.reports }}</span></td>
+              <td style="font-size:0.8rem;color:var(--text-secondary);">{{ rep.top_category }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div id="scanResultContainer" class="mt-20">
+  {% if result %}
+  <div class="result-panel">
+    <div class="result-banner status-{{ result.risk_color }}">
+      <div class="result-verdict">
+        <span class="badge badge-{{ result.risk_color }}" style="margin-bottom:8px;">Call Analysis</span>
+        <h3>{{ result.risk_level }}</h3>
+        <p class="mono">{{ result.phone_number }} &bull; {{ result.parsed.series }}</p>
+      </div>
+      <div class="score-gauge">
+        <div class="score-circle">
+          <strong>{{ result.risk_score }}</strong>
+          <span>/ 100</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="meter-bar">
+        <div class="meter-fill {{ result.risk_color }}" style="width:{{ [4, result.risk_score]|max }}%"></div>
+      </div>
+      {% if result.scan_id %}
+      <div style="margin-bottom:14px;">
+        <a href="{{ url_for('history.history_pdf', scan_id=result.scan_id) }}" class="btn btn-secondary btn-sm">Download PDF Safety Report</a>
+      </div>
+      {% endif %}
+      <div class="result-section-title">Detected Risk Factors ({{ result.reasons|length }})</div>
+      {% if result.reasons %}
+      <ul class="reason-list">
+        {% for r in result.reasons %}
+        <li class="reason-item sev-{{ 'danger' if r.severity == 'danger' else 'warning' }}">
+          <div><strong>{{ r.category }}</strong><div style="color:var(--text-secondary);font-size:0.84rem;">{{ r.detail }}</div></div>
+          <span class="reason-pts">+{{ r.points }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="reason-item sev-pass"><div><strong>No Major Red Flags</strong></div></div>
+      {% endif %}
+      <div class="result-section-title">Safety Recommendations</div>
+      <ul class="rec-list">{% for rec in result.recommendations %}<li>{{ rec }}</li>{% endfor %}</ul>
+      <div class="disclaimer-box">{{ result.disclaimer }}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -111,4 +111,19 @@
   </div>
 </div>
 {% endif %}
+{% if top_threats %}
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Live Threat Trends (From Your Scans)</h3>
+      <p class="card-subtitle">Most frequent scam flags detected across your saved scan history</p>
+    </div>
+  </div>
+  <div class="chip-list">
+    {% for label, cnt in top_threats %}
+      <span class="chip" style="padding:6px 12px;">{{ label }} &times; {{ cnt }}</span>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

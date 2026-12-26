@@ -4,12 +4,19 @@
    ========================================================================== */
 
 :root {
-  --bg-page: #f1f5f9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
-  --bg-sidebar-active: rgba(56, 189, 248, 0.14);
+  --bg-page: #edf2fb;
+  --bg-mesh:
+    radial-gradient(at 12% 8%, rgba(56, 189, 248, 0.20) 0px, transparent 42%),
+    radial-gradient(at 88% 12%, rgba(99, 102, 241, 0.16) 0px, transparent 44%),
+    radial-gradient(at 78% 88%, rgba(16, 185, 129, 0.14) 0px, transparent 42%),
+    radial-gradient(at 18% 90%, rgba(14, 165, 233, 0.12) 0px, transparent 40%),
+    linear-gradient(145deg, #f0f6ff 0%, #f5f3ff 52%, #ecfdf5 100%);
+  --bg-surface: rgba(255, 255, 255, 0.92);
+  --bg-subtle: rgba(248, 250, 252, 0.9);
+  --bg-topbar: rgba(255, 255, 255, 0.78);
+  --bg-sidebar: linear-gradient(180deg, #0b1224 0%, #0f172a 55%, #111c38 100%);
+  --bg-sidebar-hover: rgba(148, 163, 184, 0.12);
+  --bg-sidebar-active: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.10));
 
   --text-main: #0f172a;
   --text-secondary: #475569;
@@ -17,8 +24,8 @@
   --text-inverse: #f8fafc;
   --text-sidebar: #cbd5e1;
 
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border: rgba(148, 163, 184, 0.28);
+  --border-strong: rgba(100, 116, 139, 0.36);
 
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
@@ -57,11 +64,39 @@
   box-sizing: border-box;
 }
 
+html[data-theme="dark"] {
+  --bg-page: #070d1b;
+  --bg-mesh:
+    radial-gradient(at 15% 10%, rgba(14, 165, 233, 0.18) 0px, transparent 42%),
+    radial-gradient(at 85% 18%, rgba(99, 102, 241, 0.18) 0px, transparent 44%),
+    radial-gradient(at 75% 88%, rgba(16, 185, 129, 0.12) 0px, transparent 42%),
+    linear-gradient(155deg, #050a16 0%, #0b1328 55%, #07121f 100%);
+  --bg-surface: rgba(15, 23, 42, 0.88);
+  --bg-subtle: rgba(30, 41, 59, 0.65);
+  --bg-topbar: rgba(11, 18, 36, 0.78);
+  --text-main: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --accent-soft: rgba(37, 99, 235, 0.18);
+  --safe-bg: rgba(5, 150, 105, 0.16);
+  --safe-border: rgba(16, 185, 129, 0.35);
+  --suspicious-bg: rgba(217, 119, 6, 0.18);
+  --suspicious-border: rgba(245, 158, 11, 0.38);
+  --danger-bg: rgba(220, 38, 38, 0.18);
+  --danger-border: rgba(239, 68, 68, 0.38);
+  --info-bg: rgba(2, 132, 199, 0.18);
+  --info-border: rgba(56, 189, 248, 0.36);
+}
+
 html, body {
   margin: 0;
   padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: var(--bg-page);
+  background-color: var(--bg-page);
+  background-image: var(--bg-mesh);
+  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -280,7 +315,9 @@ code, .mono {
 
 .topbar {
   height: var(--topbar-h);
-  background: var(--bg-surface);
+  background: var(--bg-topbar);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 0 28px;
   display: flex;
@@ -290,6 +327,84 @@ code, .mono {
   top: 0;
   z-index: 25;
 }
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+.safety-banner {
+  background: linear-gradient(125deg, #1e3a8a 0%, #2563eb 52%, #0ea5e9 100%);
+  color: #fff;
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: 0 12px 28px -10px rgba(37, 99, 235, 0.45);
+}
+.safety-banner h3 { margin: 0; font-size: 1.05rem; }
+.safety-banner p { margin: 3px 0 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.88); }
+.safety-score-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  padding: 10px 18px;
+  text-align: center;
+  min-width: 120px;
+}
+.safety-score-pill strong { display: block; font-size: 1.6rem; line-height: 1; }
+.safety-score-pill span { font-size: 0.74rem; opacity: 0.9; }
+
+.evidence-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--danger-border);
+  background: var(--danger-bg);
+}
+.evidence-box pre {
+  margin: 8px 0;
+  padding: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.79rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-main);
+}
+
+.pw-meter {
+  height: 12px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0 14px;
+}
+.pw-meter-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+html[data-theme="dark"] .result-banner.status-safe { background: rgba(5, 150, 105, 0.16); }
+html[data-theme="dark"] .result-banner.status-suspicious { background: rgba(217, 119, 6, 0.18); }
+html[data-theme="dark"] .result-banner.status-high-risk { background: rgba(220, 38, 38, 0.18); }
+html[data-theme="dark"] .reason-item.sev-danger { background: rgba(220, 38, 38, 0.10); }
+html[data-theme="dark"] .reason-item.sev-warning { background: rgba(217, 119, 6, 0.10); }
+html[data-theme="dark"] .reason-item.sev-pass { background: rgba(5, 150, 105, 0.10); }
+html[data-theme="dark"] tbody tr:hover { background: rgba(148, 163, 184, 0.08); }
 
 .topbar-left {
   display: flex;
@@ -411,6 +526,8 @@ code, .mono {
 
 .card {
   background: var(--bg-surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 22px;
@@ -1168,7 +1285,8 @@ tbody tr:hover {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
-  background: var(--bg-page);
+  background-color: var(--bg-page);
+  background-image: var(--bg-mesh);
 }
 
 .auth-hero {

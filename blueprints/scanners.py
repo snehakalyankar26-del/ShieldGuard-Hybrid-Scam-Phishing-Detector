@@ -8,10 +8,12 @@ and stateless Chrome/Edge Extension URL check endpoint.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import json
 
 from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, url_for
 
-from db import get_db, get_trusted_sets, save_scan
+from call_and_password_tools import analyze_call, analyze_password
+from db import get_db, get_spam_report_summary, get_trusted_sets, normalize_phone_key, save_scan
 from detector import analyze_email, analyze_message, analyze_url
 from media_scanner import (
     analyze_qr_payload,
@@ -106,6 +108,38 @@ SAMPLE_QR_PAYLOADS = [
 ]
 
 
+SAMPLE_CALLS = [
+    {
+        "label": "Digital Arrest / CBI Scam",
+        "kind": "high-risk",
+        "phone": "+91 9876543210",
+        "claim": "CBI Cyber Crime Officer",
+        "transcript": "Your Aadhaar is linked to money laundering and a parcel seized by customs. Digital arrest warrant issued! Do not disconnect and join video call immediately to pay fine.",
+    },
+    {
+        "label": "TRAI SIM Block Call",
+        "kind": "high-risk",
+        "phone": "+92 3015551234",
+        "claim": "TRAI Telecom Department",
+        "transcript": "Your SIM card will be blocked in 2 hours due to illegal activity. Press 9 immediately or share OTP to verify KYC.",
+    },
+    {
+        "label": "Hinglish Bank KYC Call",
+        "kind": "high-risk",
+        "phone": "1409876543",
+        "claim": "SBI Bank Manager",
+        "transcript": "Aapka khata band ho jayega! Turant AnyDesk app install karo aur OTP bhejo warna card block ho jayega.",
+    },
+    {
+        "label": "Official Bank Alert (160x)",
+        "kind": "safe",
+        "phone": "1600123456",
+        "claim": "Bank Transaction Confirmation",
+        "transcript": "Automated notice confirming your scheduled EMI payment. Thank you.",
+    },
+]
+
+
 @scanners_bp.route("/dashboard")
 @login_required
 def dashboard():
@@ -137,7 +171,7 @@ def dashboard():
         "SELECT scan_type, COUNT(*) AS cnt FROM scans WHERE user_id = ? GROUP BY scan_type",
         (uid,),
     ).fetchall()
-    type_counts = {"Message": 0, "URL": 0, "Email": 0, "QR/UPI": 0}
+    type_counts = {"Message": 0, "URL": 0, "Email": 0, "QR/UPI": 0, "Call": 0}
     for row in type_rows:
         if row["scan_type"] in type_counts:
             type_counts[row["scan_type"]] = int(row["cnt"])
@@ -171,8 +205,8 @@ def dashboard():
             "values": [stats["safe"], stats["suspicious"], stats["high_risk"]],
         },
         "by_type": {
-            "labels": ["Messages", "URLs", "Emails", "QR/UPI"],
-            "values": [type_counts["Message"], type_counts["URL"], type_counts["Email"], type_counts["QR/UPI"]],
+            "labels": ["Messages", "URLs", "Emails", "QR/UPI", "Calls"],
+            "values": [type_counts["Message"], type_counts["URL"], type_counts["Email"], type_counts["QR/UPI"], type_counts["Call"]],
         },
         "trend": {
             "labels": day_labels,
@@ -191,6 +225,15 @@ def dashboard():
     ).fetchall()
 
     _, ml_metrics = get_model_and_metrics()
+    trusted_cnt = int(db.execute("SELECT COUNT(*) FROM trusted_items WHERE user_id = ?", (uid,)).fetchone()[0])
+    # Personal Cyber Safety Score (gamified awareness metric)
+    channels_used = sum(1 for v in type_counts.values() if v > 0)
+    safety_score = min(100, 40 + min(25, stats["total"] * 2) + channels_used * 5 + min(10, trusted_cnt * 5))
+    safety_badge = (
+        "Cyber Guardian" if safety_score >= 85
+        else "Scam Spotter" if safety_score >= 65
+        else "Vigilant Starter"
+    )
 
     return render_template(
         "dashboard.html",
@@ -200,6 +243,7 @@ def dashboard():
         chart_data=chart_data,
         recent_scans=recent_scans,
         ml_metrics=ml_metrics,
+        safety_profile={"score": safety_score, "badge": safety_badge, "channels_used": channels_used, "trusted_cnt": trusted_cnt},
     )
 
 
@@ -550,8 +594,160 @@ def api_extension_check_url():
     return resp
 
 
+@scanners_bp.route("/scan/call", methods=["GET", "POST"])
+@login_required
+def scan_call():
+    result = None
+    form_data = {"phone_number": "", "caller_claim": "", "transcript": ""}
+
+    if request.method == "POST":
+        if not verify_csrf():
+            flash("Invalid or expired session token. Please refresh and try again.", "danger")
+            return redirect(url_for("scanners.scan_call"))
+
+        phone = request.form.get("phone_number", "").strip()
+        claim = request.form.get("caller_claim", "").strip()
+        transcript = request.form.get("transcript", "").strip()
+        form_data = {"phone_number": phone, "caller_claim": claim, "transcript": transcript}
+
+        try:
+            rep = get_spam_report_summary(phone)
+            result = analyze_call(
+                phone_number=phone,
+                caller_claim=claim,
+                transcript=transcript,
+                community_report_count=rep["count"],
+                community_categories=rep["categories"],
+            )
+            preview = f"{phone or 'Unknown'} — {claim or transcript or 'Spam call check'}"
+            scan_id = save_scan(g.user["id"], "Call", preview, form_data, result)
+            result["scan_id"] = scan_id
+            flash(f"Call check completed — Risk Level: {result['risk_level']} ({result['risk_score']}/100).", "info")
+        except ValueError as exc:
+            flash(str(exc), "danger")
+
+    recent_reports = get_db().execute(
+        """
+        SELECT phone_normalized, COUNT(*) AS reports, MAX(category) AS top_category, MAX(created_at) AS last_seen
+        FROM spam_reports
+        GROUP BY phone_normalized
+        ORDER BY reports DESC, last_seen DESC
+        LIMIT 8
+        """
+    ).fetchall()
+
+    return render_template(
+        "call_scanner.html",
+        active_page="call",
+        result=result,
+        form_data=form_data,
+        samples=SAMPLE_CALLS,
+        recent_reports=recent_reports,
+    )
+
+
+@scanners_bp.route("/call/report", methods=["POST"])
+@login_required
+def report_spam_call():
+    if not verify_csrf():
+        flash("Invalid or expired session token.", "danger")
+        return redirect(url_for("scanners.scan_call"))
+
+    phone = request.form.get("phone_number", "").strip()
+    category = request.form.get("category", "Scam / Fraud").strip()[:40]
+    note = request.form.get("note", "").strip()[:140]
+    norm = normalize_phone_key(phone)
+
+    if len(norm) < 7:
+        flash("Please enter a valid phone number (at least 7 digits) to report.", "danger")
+        return redirect(url_for("scanners.scan_call"))
+
+    db = get_db()
+    db.execute(
+        "INSERT INTO spam_reports (user_id, phone_normalized, category, note, created_at) VALUES (?, ?, ?, ?, ?)",
+        (g.user["id"], norm, category, note, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    db.commit()
+    flash(f"Reported number '{norm}' to the local community spam database. Thank you!", "success")
+    return redirect(url_for("scanners.scan_call"))
+
+
+@scanners_bp.route("/api/scan/call", methods=["POST"])
+@login_required
+def api_scan_call():
+    if not verify_csrf():
+        return jsonify({"error": "Invalid CSRF token."}), 400
+    payload = request.get_json(silent=True) or {}
+    phone = str(payload.get("phone_number", "")).strip()
+    claim = str(payload.get("caller_claim", "")).strip()
+    transcript = str(payload.get("transcript", "")).strip()
+    try:
+        rep = get_spam_report_summary(phone)
+        result = analyze_call(
+            phone_number=phone,
+            caller_claim=claim,
+            transcript=transcript,
+            community_report_count=rep["count"],
+            community_categories=rep["categories"],
+        )
+        preview = f"{phone or 'Unknown'} — {claim or transcript or 'Spam call check'}"
+        scan_id = save_scan(
+            g.user["id"],
+            "Call",
+            preview,
+            {"phone_number": phone, "caller_claim": claim, "transcript": transcript},
+            result,
+        )
+        result["scan_id"] = scan_id
+        return jsonify(result), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@scanners_bp.route("/tools/password", methods=["GET", "POST"])
+@login_required
+def password_tool():
+    result = None
+    if request.method == "POST":
+        if not verify_csrf():
+            flash("Invalid or expired session token.", "danger")
+            return redirect(url_for("scanners.password_tool"))
+        pw = request.form.get("password", "")
+        try:
+            result = analyze_password(pw)
+        except ValueError as exc:
+            flash(str(exc), "danger")
+    return render_template("password_tool.html", active_page="password", result=result)
+
+
+@scanners_bp.route("/api/tools/password", methods=["POST"])
+@login_required
+def api_password_tool():
+    if not verify_csrf():
+        return jsonify({"error": "Invalid CSRF token."}), 400
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(analyze_password(str(payload.get("password", "")))), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @scanners_bp.route("/awareness")
 @login_required
 def awareness():
     _, ml_metrics = get_model_and_metrics()
-    return render_template("awareness.html", active_page="awareness", ml_metrics=ml_metrics)
+    # Aggregate live top threat categories across user's scans
+    rows = get_db().execute(
+        "SELECT result_json FROM scans WHERE user_id = ? ORDER BY id DESC LIMIT 100",
+        (g.user["id"],),
+    ).fetchall()
+    flag_counts: dict[str, int] = {}
+    for row in rows:
+        try:
+            data = json.loads(row["result_json"])
+            for fl in data.get("flags", []):
+                flag_counts[fl] = flag_counts.get(fl, 0) + 1
+        except Exception:
+            pass
+    top_threats = sorted(flag_counts.items(), key=lambda x: x[1], reverse=True)[:6]
+    return render_template("awareness.html", active_page="awareness", ml_metrics=ml_metrics, top_threats=top_threats)

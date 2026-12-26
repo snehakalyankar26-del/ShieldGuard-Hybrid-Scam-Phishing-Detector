@@ -37,9 +37,13 @@ Built as a **Final-Year Diploma in Computer Engineering Project (MSBTE)**.
 | :---: | :---: |
 | ![Message Scanner](docs/screenshots/message-scanner.png) | ![URL Scanner](docs/screenshots/url-scanner.png) |
 
-| QR / UPI Payment Scanner |
+| QR / UPI Payment Scanner | Spam Call & Fraud Number Detector |
+| :---: | :---: |
+| ![QR Scanner](docs/screenshots/qr-scanner.png) | ![Spam Call Detector](docs/screenshots/call-scanner.png) |
+
+| Password Strength Checker & Generator |
 | :---: |
-| ![QR Scanner](docs/screenshots/qr-scanner.png) |
+| ![Password Checker](docs/screenshots/password-tool.png) |
 
 ---
 
@@ -49,6 +53,9 @@ Built as a **Final-Year Diploma in Computer Engineering Project (MSBTE)**.
 - **Suspicious URL Inspection** — Static inspection for unencrypted HTTP, raw IP hosts, deceptive `@` masking, punycode (`xn--`), shortened URLs (`bit.ly`, `tinyurl.com`), brand impersonation, typosquatting, risky file extensions (`.apk`, `.exe`), plus optional **SSRF-safe live redirect expansion**.
 - **Email Phishing Detection** — Checks free-webmail impersonation, `Reply-To` domain mismatches, alarmist subject lines, credential requests, attachment/macro lures (`.docm`, `.xlsm`), and embedded links.
 - **QR / UPI & Screenshot Scanner** — Parses `upi://pay?...` payment URIs (detects refund lures, large pre-filled amounts, personal handles), URLs, or text payloads, with optional image QR/OCR hooks (`opencv-python`, `pyzbar`, `pytesseract`).
+- **Spam Call & Fraud Number Detector** — Analyzes Indian `140x` telemarketers, `160x` official service lines, high-risk international prefixes, authority-vs-mobile mismatches, Digital Arrest / TRAI SIM Block / FedEx / Hinglish-Marathi voice scripts, plus a **Community Spam Report Database**.
+- **Password Strength & Generator** — 100% local entropy check, crack-time estimate, weak-pattern alerts, and `crypto.getRandomValues()` passphrase generator (passwords are never saved).
+- **Refreshed Aurora UI + Dark Mode** — Soft mesh gradient background, glassmorphic topbar, persistent Light/Dark mode toggle, gamified **Personal Cyber Safety Score & Badge**, **1930 Evidence Copy Card**, and **Live Threat Trends** on the Awareness Hub.
 - **Trusted Allowlist & Profile Security** — Manage personal trusted domains/emails to reduce false positives, update your name, change passwords, or permanently delete your account.
 - **Scan History, PDF & CSV Reports** — Search, filter, paginate (15 records/page), inspect modal breakdowns, download single-scan **PDF Safety Reports** (ReportLab), or export formula-injection-safe **CSV**.
 - **Awareness Hub & Interactive Quiz** — 6 fraud-prevention guides, India National Cyber Crime Helpline (**1930**) guidance, 6-question quiz, and live ML cross-validation metrics.

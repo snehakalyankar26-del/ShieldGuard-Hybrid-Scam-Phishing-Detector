@@ -48,7 +48,7 @@ def history():
     where_sql = " WHERE user_id = ?"
     params: list[Any] = [uid]
 
-    if scan_type_filter in ("Message", "URL", "Email", "QR/UPI"):
+    if scan_type_filter in ("Message", "URL", "Email", "QR/UPI", "Call"):
         where_sql += " AND scan_type = ?"
         params.append(scan_type_filter)
     else:

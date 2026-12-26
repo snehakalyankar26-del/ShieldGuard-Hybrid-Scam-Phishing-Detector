@@ -25,7 +25,7 @@
 
     <select class="form-control" name="type">
       <option value="">All Types</option>
-      {% for t in ('Message', 'URL', 'Email', 'QR/UPI') %}
+      {% for t in ('Message', 'URL', 'Email', 'QR/UPI', 'Call') %}
         <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
       {% endfor %}
     </select>

@@ -2,7 +2,8 @@
 db.py
 -----
 SQLite database helpers and schema management for ShieldGuard.
-Includes tables for users, scans, trusted allowlist items, and login rate limiting.
+Includes tables for users, scans (Message/URL/Email/QR/UPI/Call), trusted allowlist,
+community spam call reports, and login rate limiting.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ def close_db(exception: BaseException | None = None) -> None:
 
 
 def init_db(db_path: str | None = None) -> None:
-    """Initialize SQLite tables safely (idempotent)."""
+    """Initialize SQLite tables safely (idempotent + auto-migrates legacy schemas)."""
     target = db_path or current_app.config["DATABASE"]
     conn = sqlite3.connect(target)
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -51,7 +52,7 @@ def init_db(db_path: str | None = None) -> None:
         CREATE TABLE IF NOT EXISTS scans (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
-            scan_type TEXT NOT NULL CHECK (scan_type IN ('Message', 'URL', 'Email', 'QR/UPI')),
+            scan_type TEXT NOT NULL CHECK (scan_type IN ('Message', 'URL', 'Email', 'QR/UPI', 'Call')),
             input_preview TEXT NOT NULL,
             input_data TEXT NOT NULL,
             risk_score INTEGER NOT NULL CHECK (risk_score BETWEEN 0 AND 100),
@@ -75,6 +76,19 @@ def init_db(db_path: str | None = None) -> None:
             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS spam_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            phone_normalized TEXT NOT NULL,
+            category TEXT NOT NULL,
+            note TEXT DEFAULT '',
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_spam_reports_phone
+            ON spam_reports (phone_normalized);
+
         CREATE TABLE IF NOT EXISTS login_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             identifier TEXT NOT NULL,
@@ -88,18 +102,18 @@ def init_db(db_path: str | None = None) -> None:
         """
     )
 
-    # Upgrade legacy scans table CHECK constraint if created by an earlier version
+    # Upgrade legacy scans table CHECK constraint if missing 'QR/UPI' or 'Call'
     row = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='scans'"
     ).fetchone()
-    if row and row[0] and "'QR/UPI'" not in row[0]:
+    if row and row[0] and ("'QR/UPI'" not in row[0] or "'Call'" not in row[0]):
         conn.executescript(
             """
             PRAGMA foreign_keys = OFF;
             CREATE TABLE scans_new (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
-                scan_type TEXT NOT NULL CHECK (scan_type IN ('Message', 'URL', 'Email', 'QR/UPI')),
+                scan_type TEXT NOT NULL CHECK (scan_type IN ('Message', 'URL', 'Email', 'QR/UPI', 'Call')),
                 input_preview TEXT NOT NULL,
                 input_data TEXT NOT NULL,
                 risk_score INTEGER NOT NULL CHECK (risk_score BETWEEN 0 AND 100),
@@ -171,3 +185,33 @@ def get_trusted_sets(user_id: int) -> tuple[set[str], set[str]]:
         else:
             emails.add(val)
     return domains, emails
+
+
+def normalize_phone_key(phone: str) -> str:
+    """Normalize a phone number to digits (stripping leading +91/0 for Indian 10-digit matching)."""
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    if len(digits) == 12 and digits.startswith("91"):
+        return digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        return digits[1:]
+    return digits
+
+
+def get_spam_report_summary(phone: str) -> dict[str, Any]:
+    """Return community spam report count & top categories for a phone number."""
+    norm = normalize_phone_key(phone)
+    if not norm:
+        return {"count": 0, "categories": [], "normalized": ""}
+    rows = get_db().execute(
+        """
+        SELECT category, COUNT(*) AS cnt
+        FROM spam_reports
+        WHERE phone_normalized = ?
+        GROUP BY category
+        ORDER BY cnt DESC
+        """,
+        (norm,),
+    ).fetchall()
+    total = sum(int(r["cnt"]) for r in rows)
+    cats = [f"{r['category']} ({r['cnt']})" for r in rows[:3]]
+    return {"count": total, "categories": cats, "normalized": norm}

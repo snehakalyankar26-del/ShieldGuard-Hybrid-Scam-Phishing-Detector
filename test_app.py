@@ -17,6 +17,7 @@ import tempfile
 import unittest
 
 import app as web_app
+from call_and_password_tools import analyze_call, analyze_password
 from detector import analyze_email, analyze_message, analyze_url
 from media_scanner import analyze_qr_payload
 from ml_classifier import predict_scam_probability
@@ -109,6 +110,30 @@ class TestDetectionEngine(unittest.TestCase):
         res = analyze_qr_payload("upi://pay?pa=refund99@ybl&pn=Cashback%20Claim&am=15000&tn=Claim%20Refund")
         self.assertEqual(res["scan_type"], "QR/UPI")
         self.assertEqual(res["risk_level"], "High Risk")
+
+    def test_spam_call_detection(self):
+        scam = analyze_call(
+            "+91 9876543210",
+            caller_claim="CBI Officer",
+            transcript="Digital arrest warrant issued! Do not disconnect and share OTP!",
+            community_report_count=2,
+            community_categories=["Digital Arrest (2)"],
+        )
+        self.assertEqual(scam["risk_level"], "High Risk")
+        self.assertGreaterEqual(scam["risk_score"], 65)
+
+        safe = analyze_call("1600123456", caller_claim="Bank Alert", transcript="Scheduled EMI paid. No action needed.")
+        self.assertEqual(safe["risk_level"], "Safe")
+
+        trai = analyze_call("+92 3015551234", caller_claim="TRAI", transcript="SIM will be blocked in 2 hours. Press 9.")
+        self.assertEqual(trai["risk_level"], "High Risk")
+
+    def test_password_strength_analyzer(self):
+        weak = analyze_password("password123")
+        self.assertIn(weak["label"], ("Weak", "Moderate"))
+        strong = analyze_password("River-Mango-Shield-42!Orbit")
+        self.assertEqual(strong["label"], "Very Strong")
+        self.assertGreaterEqual(strong["score"], 80)
 
     def test_safe_email(self):
         res = analyze_email(
@@ -211,7 +236,7 @@ class TestFlaskApp(unittest.TestCase):
     def test_full_end_to_end_flow(self):
         csrf = self.register_and_login()
 
-        for path in ("/dashboard", "/scan/message", "/scan/url", "/scan/email", "/scan/qr", "/history", "/awareness", "/trusted", "/profile"):
+        for path in ("/dashboard", "/scan/message", "/scan/url", "/scan/email", "/scan/qr", "/scan/call", "/tools/password", "/history", "/awareness", "/trusted", "/profile"):
             resp = self.client.get(path)
             self.assertEqual(resp.status_code, 200, f"Failed loading {path}")
 
@@ -299,6 +324,27 @@ class TestFlaskApp(unittest.TestCase):
         )
         self.assertEqual(r_tr.status_code, 200)
         self.assertIn(b"college.edu.in", r_tr.data)
+
+        # Community spam call report + scan verification
+        r_rep = self.client.post(
+            "/call/report",
+            data={"csrf_token": csrf, "phone_number": "+91 9000011111", "category": "Bank / KYC / OTP Fraud", "note": "Fake KYC call"},
+            follow_redirects=True,
+        )
+        self.assertEqual(r_rep.status_code, 200)
+        r_call = self.client.post(
+            "/api/scan/call",
+            json={"phone_number": "+91 9000011111", "caller_claim": "SBI Bank", "transcript": "Share OTP now"},
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(r_call.status_code, 200)
+        self.assertEqual(r_call.get_json()["risk_level"], "High Risk")
+        self.assertEqual(r_call.get_json()["parsed"]["community_reports"], "1")
+
+        # Password API tool check
+        r_pw = self.client.post("/api/tools/password", json={"password": "River-Mango-Shield-42!"}, headers={"X-CSRF-Token": csrf})
+        self.assertEqual(r_pw.status_code, 200)
+        self.assertGreaterEqual(r_pw.get_json()["score"], 80)
 
         # Logout
         r_out = self.client.post("/logout", data={"csrf_token": csrf}, follow_redirects=True)

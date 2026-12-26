@@ -14,6 +14,20 @@
   </div>
 </div>
 
+<!-- Personal Safety Score Banner -->
+{% if safety_profile %}
+<div class="safety-banner">
+  <div>
+    <h3>Badge: {{ safety_profile.badge }}</h3>
+    <p>Active across {{ safety_profile.channels_used }}/5 scanner types &bull; {{ safety_profile.trusted_cnt }} trusted allowlist item(s) configured.</p>
+  </div>
+  <div class="safety-score-pill">
+    <strong>{{ safety_profile.score }}</strong>
+    <span>Safety Score / 100</span>
+  </div>
+</div>
+{% endif %}
+
 <!-- KPI Row -->
 <div class="grid-kpi">
   <div class="kpi-card kpi-total">
@@ -101,7 +115,11 @@
     </a>
   </div>
   <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-    <a href="{{ url_for('scanners.scan_qr') }}" class="btn btn-secondary btn-sm">Open QR / UPI &amp; Screenshot Scanner &rarr;</a>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="{{ url_for('scanners.scan_qr') }}" class="btn btn-secondary btn-sm">QR / UPI Scanner</a>
+      <a href="{{ url_for('scanners.scan_call') }}" class="btn btn-secondary btn-sm">Spam Call Detector</a>
+      <a href="{{ url_for('scanners.password_tool') }}" class="btn btn-secondary btn-sm">Password Checker</a>
+    </div>
     {% if ml_metrics and ml_metrics.accuracy %}
       <span class="badge badge-safe">Hybrid ML Model Active: {{ ml_metrics.accuracy }}% CV Accuracy (F1: {{ ml_metrics.f1 }}%)</span>
     {% endif %}
@@ -149,6 +167,7 @@
       <span class="legend-item"><span class="legend-dot" style="background:#0ea5e9;"></span>URLs ({{ type_counts.URL }})</span>
       <span class="legend-item"><span class="legend-dot" style="background:#6366f1;"></span>Emails ({{ type_counts.Email }})</span>
       <span class="legend-item"><span class="legend-dot" style="background:#0d9488;"></span>QR/UPI ({{ type_counts['QR/UPI'] }})</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#ec4899;"></span>Calls ({{ type_counts.Call }})</span>
     </div>
   </div>
 </div>

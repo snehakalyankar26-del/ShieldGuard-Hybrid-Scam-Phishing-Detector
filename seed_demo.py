@@ -21,7 +21,8 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
-from db import init_db
+from call_and_password_tools import analyze_call
+from db import init_db, normalize_phone_key
 from detector import analyze_email, analyze_message, analyze_url
 from media_scanner import analyze_qr_payload
 
@@ -66,6 +67,18 @@ def seed_database(db_path: str | Path = DEFAULT_DB_PATH, verbose: bool = True) -
             )
         conn.commit()
 
+        existing_rep = int(conn.execute("SELECT COUNT(*) FROM spam_reports").fetchone()[0])
+        if existing_rep == 0:
+            for ph, cat, note in [
+                ("9876543210", "Digital Arrest / Police Scam", "Claimed to be CBI officer demanding fine"),
+                ("1409876543", "Bank / KYC / OTP Fraud", "Pressured to install AnyDesk for KYC"),
+            ]:
+                conn.execute(
+                    "INSERT INTO spam_reports (user_id, phone_normalized, category, note, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (uid, normalize_phone_key(ph), cat, note, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                )
+            conn.commit()
+
         existing_scans = int(conn.execute("SELECT COUNT(*) FROM scans WHERE user_id = ?", (uid,)).fetchone()[0])
         if existing_scans > 0:
             if verbose:
@@ -88,6 +101,8 @@ def seed_database(db_path: str | Path = DEFAULT_DB_PATH, verbose: bool = True) -
             (0, "URL", "", "https://www.google.com/search?q=cyber+safety+tips"),
             (0, "Message", "SMS", "Tumcha bank khate aaj band honar aahe. Tattkal KYC update kara ani OTP pathva!"),
             (0, "URL", "", "http://google.com@evil-login.xyz/signin"),
+            (1, "Call", "", ("+91 9876543210", "CBI Cyber Crime Officer", "Digital arrest warrant issued! Do not disconnect and join video call.")),
+            (0, "Call", "", ("1600123456", "Bank Alert", "Automated confirmation of scheduled EMI payment. Thank you.")),
         ]
 
         for days_ago, kind, channel, data in entries:
@@ -105,6 +120,12 @@ def seed_database(db_path: str | Path = DEFAULT_DB_PATH, verbose: bool = True) -
                 res = analyze_email(s, subj, body, rt, trusted_domains={"college.edu.in"})
                 preview = f"{s} — {subj}"
                 input_data = {"sender": s, "reply_to": rt, "subject": subj, "body": body}
+            elif kind == "Call":
+                ph, cl, tr = data
+                rep_cnt = 1 if normalize_phone_key(ph) == "9876543210" else 0
+                res = analyze_call(ph, cl, tr, community_report_count=rep_cnt, community_categories=["Digital Arrest / Police Scam (1)"] if rep_cnt else [])
+                preview = f"{ph} — {cl}"
+                input_data = {"phone_number": ph, "caller_claim": cl, "transcript": tr}
             else:
                 res = analyze_qr_payload(data, trusted_domains={"msbte.org.in"})
                 preview = data

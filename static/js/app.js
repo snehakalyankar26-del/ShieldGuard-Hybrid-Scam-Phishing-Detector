@@ -18,6 +18,27 @@
   }
 
   /* ------------------------------------------------------------------------
+     Dark / Light Theme Toggle (Persisted in localStorage)
+     ------------------------------------------------------------------------ */
+  const themeToggle = document.getElementById("themeToggle");
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (themeToggle) {
+      themeToggle.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+    }
+  }
+  const savedTheme = localStorage.getItem("shieldguard_theme") || "light";
+  applyTheme(savedTheme);
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      localStorage.setItem("shieldguard_theme", next);
+      applyTheme(next);
+      window.dispatchEvent(new Event("resize"));
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Mobile Sidebar Toggle & Alert Dismiss
      ------------------------------------------------------------------------ */
   const menuBtn = document.getElementById("menuToggle");
@@ -49,6 +70,15 @@
     if (closeBtn) {
       const alertEl = closeBtn.closest(".alert");
       if (alertEl) alertEl.remove();
+    }
+
+    const copyBtn = e.target.closest("[data-copy-text]");
+    if (copyBtn && navigator.clipboard) {
+      navigator.clipboard.writeText(copyBtn.getAttribute("data-copy-text") || "").then(() => {
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+      });
     }
 
     const pwdToggle = e.target.closest(".password-toggle");
@@ -279,7 +309,7 @@
         drawDonutChart(riskCanvas, chartData.risk_distribution.labels, chartData.risk_distribution.values, ["#059669", "#d97706", "#dc2626"]);
       }
       if (typeCanvas) {
-        drawBarChart(typeCanvas, chartData.by_type.labels, chartData.by_type.values, ["#2563eb", "#0ea5e9", "#6366f1", "#0d9488"]);
+        drawBarChart(typeCanvas, chartData.by_type.labels, chartData.by_type.values, ["#2563eb", "#0ea5e9", "#6366f1", "#0d9488", "#ec4899"]);
       }
     };
     renderAllCharts();
@@ -431,6 +461,21 @@
         <ul class="rec-list">${res.recommendations.map((rec) => `<li>${escapeHtml(rec)}</li>`).join("")}</ul>`;
     }
 
+    if (res.risk_level === "High Risk") {
+      const evSummary = [
+        "=== ShieldGuard Incident Summary (1930 / cybercrime.gov.in) ===",
+        `Type: ${res.scan_type || "Scan"}`,
+        `Risk Score: ${res.risk_score}/100 (${res.risk_level})`,
+        `Top Flags: ${(res.flags || []).slice(0, 5).join(", ") || "N/A"}`,
+        `Details: ${(res.phone_number || res.url || res.subject || (res.message || "").slice(0, 120) || res.payload || "")}`,
+      ].join("\n");
+      html += `<div class="evidence-box">
+        <strong style="font-size:0.84rem;">1930 / cybercrime.gov.in Quick Report Summary</strong>
+        <pre>${escapeHtml(evSummary)}</pre>
+        <button type="button" class="btn btn-danger-outline btn-sm" data-copy-text="${escapeHtml(evSummary)}">Copy Report Summary</button>
+      </div>`;
+    }
+
     html += `<div class="disclaimer-box">${escapeHtml(res.disclaimer || "")}</div></div></div>`;
     return html;
   }
@@ -452,6 +497,13 @@
       } else if (target === "qr") {
         const pEl = document.getElementById("payload");
         if (pEl) pEl.value = btn.getAttribute("data-payload") || "";
+      } else if (target === "call") {
+        const ph = document.getElementById("phone_number");
+        const cl = document.getElementById("caller_claim");
+        const tr = document.getElementById("transcript");
+        if (ph) ph.value = btn.getAttribute("data-phone") || "";
+        if (cl) cl.value = btn.getAttribute("data-claim") || "";
+        if (tr) tr.value = btn.getAttribute("data-transcript") || "";
       } else if (target === "email") {
         ["sender", "reply_to", "subject", "body"].forEach((id) => {
           const el = document.getElementById(id);
@@ -514,6 +566,50 @@
       }
     });
   });
+
+  /* ------------------------------------------------------------------------
+     Password Strength Checker & Generator (Crypto Random, 100% Local)
+     ------------------------------------------------------------------------ */
+  const genPhraseBtn = document.getElementById("genPassphraseBtn");
+  const genRandomBtn = document.getElementById("genRandomBtn");
+  const copyPwBtn = document.getElementById("copyPwBtn");
+  const genOut = document.getElementById("generatedPw");
+  const copyStatus = document.getElementById("copyPwStatus");
+
+  function randInt(max) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+
+  if (genPhraseBtn && genOut) {
+    const words = ["Mango", "River", "Shield", "Lotus", "Cloud", "Tiger", "Spark", "Cedar", "Orbit", "Prism", "Coral", "Valor", "Pulse", "Maple", "Atlas", "Frost"];
+    const syms = ["!", "@", "#", "$", "%", "&", "*"];
+    genPhraseBtn.addEventListener("click", () => {
+      const picked = [];
+      for (let i = 0; i < 4; i++) picked.push(words[randInt(words.length)]);
+      genOut.textContent = picked.join("-") + "-" + (10 + randInt(90)) + syms[randInt(syms.length)];
+    });
+  }
+
+  if (genRandomBtn && genOut) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-+=";
+    genRandomBtn.addEventListener("click", () => {
+      let s = "";
+      for (let i = 0; i < 18; i++) s += chars[randInt(chars.length)];
+      genOut.textContent = s;
+    });
+  }
+
+  if (copyPwBtn && genOut && navigator.clipboard) {
+    copyPwBtn.addEventListener("click", () => {
+      const txt = genOut.textContent || "";
+      if (!txt || txt.includes("Click Generate")) return;
+      navigator.clipboard.writeText(txt).then(() => {
+        if (copyStatus) copyStatus.textContent = "Copied generated password to clipboard!";
+      });
+    });
+  }
 
   /* ------------------------------------------------------------------------
      History Detail Modal

@@ -6,10 +6,18 @@
   <title>ShieldGuard — Personal Digital Safety &amp; Scam Detection (Final Standalone HTML)</title>
   <style>
     :root {
-      --bg-page:#f1f5f9;--bg-surface:#ffffff;--bg-subtle:#f8fafc;
-      --bg-sidebar:#0f172a;--bg-sidebar-hover:#1e293b;--bg-sidebar-active:rgba(56,189,248,.14);
+      --bg-page:#edf2fb;
+      --bg-mesh:
+        radial-gradient(at 12% 8%, rgba(56,189,248,.22) 0px, transparent 42%),
+        radial-gradient(at 88% 12%, rgba(99,102,241,.17) 0px, transparent 44%),
+        radial-gradient(at 78% 88%, rgba(16,185,129,.15) 0px, transparent 42%),
+        linear-gradient(145deg,#f0f6ff 0%,#f5f3ff 52%,#ecfdf5 100%);
+      --bg-surface:rgba(255,255,255,.92);--bg-subtle:rgba(248,250,252,.9);
+      --bg-topbar:rgba(255,255,255,.78);
+      --bg-sidebar:linear-gradient(180deg,#0b1224 0%,#0f172a 55%,#111c38 100%);
+      --bg-sidebar-hover:rgba(148,163,184,.12);--bg-sidebar-active:linear-gradient(90deg,rgba(56,189,248,.22),rgba(99,102,241,.10));
       --text-main:#0f172a;--text-secondary:#475569;--text-muted:#64748b;--text-sidebar:#cbd5e1;
-      --border:#e2e8f0;--border-strong:#cbd5e1;
+      --border:rgba(148,163,184,.28);--border-strong:rgba(100,116,139,.36);
       --accent:#2563eb;--accent-hover:#1d4ed8;--accent-soft:#eff6ff;
       --safe:#059669;--safe-bg:#ecfdf5;--safe-border:#a7f3d0;
       --suspicious:#d97706;--suspicious-bg:#fffbeb;--suspicious-border:#fde68a;
@@ -19,8 +27,21 @@
       --shadow-md:0 6px 20px -4px rgba(15,23,42,.08),0 2px 6px -1px rgba(15,23,42,.04);
       --sidebar-w:256px;--transition:.2s cubic-bezier(.22,1,.36,1);
     }
+    html[data-theme="dark"]{
+      --bg-page:#070d1b;
+      --bg-mesh:
+        radial-gradient(at 15% 10%, rgba(14,165,233,.18) 0px, transparent 42%),
+        radial-gradient(at 85% 18%, rgba(99,102,241,.18) 0px, transparent 44%),
+        linear-gradient(155deg,#050a16 0%,#0b1328 55%,#07121f 100%);
+      --bg-surface:rgba(15,23,42,.88);--bg-subtle:rgba(30,41,59,.65);--bg-topbar:rgba(11,18,36,.78);
+      --text-main:#f1f5f9;--text-secondary:#cbd5e1;--text-muted:#94a3b8;
+      --border:rgba(148,163,184,.18);--border-strong:rgba(148,163,184,.28);
+      --safe-bg:rgba(5,150,105,.16);--safe-border:rgba(16,185,129,.35);
+      --suspicious-bg:rgba(217,119,6,.18);--suspicious-border:rgba(245,158,11,.38);
+      --danger-bg:rgba(220,38,38,.18);--danger-border:rgba(239,68,68,.38);
+    }
     *,*::before,*::after{box-sizing:border-box}
-    html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg-page);color:var(--text-main);line-height:1.5}
+    html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background-color:var(--bg-page);background-image:var(--bg-mesh);background-attachment:fixed;color:var(--text-main);line-height:1.5}
     .mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:.87em}
     .app-shell{display:flex;min-height:100vh}
     .sidebar{width:var(--sidebar-w);background:var(--bg-sidebar);color:var(--text-sidebar);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:40;transition:transform var(--transition)}
@@ -36,7 +57,13 @@
     .sidebar-note{padding:14px 16px;border-top:1px solid rgba(148,163,184,.12);font-size:.75rem;color:#94a3b8;line-height:1.45}
     .sidebar-note code{color:#38bdf8}
     .main-area{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-width:0}
-    .topbar{height:62px;background:var(--bg-surface);border-bottom:1px solid var(--border);padding:0 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+    .topbar{height:62px;background:var(--bg-topbar);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+    .theme-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-main);font-size:.77rem;font-weight:600;cursor:pointer;margin-right:8px}
+    .safety-banner{background:linear-gradient(125deg,#1e3a8a 0%,#2563eb 52%,#0ea5e9 100%);color:#fff;border-radius:var(--radius-md);padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .safety-pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:8px 16px;text-align:center}
+    .safety-pill strong{display:block;font-size:1.5rem;line-height:1}
+    .evidence-box{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px dashed var(--danger-border);background:var(--danger-bg)}
+    .evidence-box pre{margin:6px 0;padding:8px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;font-size:.77rem;white-space:pre-wrap;color:var(--text-main)}
     .topbar h1{margin:0;font-size:1.12rem;font-weight:700}
     .menu-toggle{display:none;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer;margin-right:10px}
     .helpline-pill{padding:5px 12px;border-radius:999px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);font-size:.78rem;font-weight:700}
@@ -138,7 +165,9 @@
       <button class="nav-btn" data-view="url">URL Scanner</button>
       <button class="nav-btn" data-view="email">Email Scanner</button>
       <button class="nav-btn" data-view="qr">QR / UPI Scanner</button>
-      <div class="nav-label">Records &amp; Learning</div>
+      <button class="nav-btn" data-view="call">Spam Call Detector</button>
+      <div class="nav-label">Tools &amp; Records</div>
+      <button class="nav-btn" data-view="password">Password Checker</button>
       <button class="nav-btn" data-view="history">Scan History</button>
       <button class="nav-btn" data-view="awareness">Safety Awareness</button>
     </nav>
@@ -155,7 +184,10 @@
         <button class="menu-toggle" id="menuToggle" type="button">Menu</button>
         <h1 id="topbarTitle">Security Overview Dashboard</h1>
       </div>
-      <span class="helpline-pill">Cyber Helpline: 1930</span>
+      <div style="display:flex;align-items:center;">
+        <button class="theme-btn" id="themeBtn" type="button">Dark Mode</button>
+        <span class="helpline-pill">Cyber Helpline: 1930</span>
+      </div>
     </header>
 
     <main class="content">
@@ -170,6 +202,10 @@
             <button class="btn btn-primary btn-sm" onclick="switchView('message')">+ Scan Message</button>
             <button class="btn btn-secondary btn-sm" id="exportCsvBtnTop">Export CSV</button>
           </div>
+        </div>
+        <div class="safety-banner">
+          <div><strong id="safetyBadgeTitle">Badge: Vigilant Starter</strong><div style="font-size:.83rem;opacity:.9;">Scan across Message, URL, Email, QR/UPI &amp; Call tools to raise your score.</div></div>
+          <div class="safety-pill"><strong id="safetyScoreVal">40</strong><span style="font-size:.72rem;">Safety / 100</span></div>
         </div>
         <div class="grid-kpi">
           <div class="kpi-card"><div class="kpi-label">Total Scans</div><div class="kpi-value" id="kpiTotal">0</div></div>
@@ -285,6 +321,47 @@
         <div id="qrResult"></div>
       </section>
 
+      <!-- SPAM CALL DETECTOR -->
+      <section class="view" id="view-call">
+        <div class="page-intro"><div><h2>Spam Call &amp; Fraud Number Detector</h2><p>Analyze phone prefixes (<code>140x</code>, <code>160x</code>, international), authority impersonation, and Digital Arrest / TRAI / KYC voice scripts.</p></div></div>
+        <div class="card">
+          <div class="samples-bar">
+            <strong style="font-size:.76rem;color:#64748b;text-transform:uppercase;">Samples:</strong>
+            <button class="sample-btn" type="button" onclick="fillCallSample('cbi')">Digital Arrest Call</button>
+            <button class="sample-btn" type="button" onclick="fillCallSample('trai')">TRAI SIM Block (+92)</button>
+            <button class="sample-btn" type="button" onclick="fillCallSample('safe')">Official 160x Alert</button>
+          </div>
+          <form id="callForm">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="callPhone">Phone Number</label><input class="form-control mono" id="callPhone" type="text" placeholder="+91 9876543210 or 1409876543"></div>
+              <div class="form-group"><label class="form-label" for="callClaim">Claimed Caller (Optional)</label><input class="form-control" id="callClaim" type="text" placeholder="e.g. CBI Officer, SBI Bank"></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="callScript">What did they say? (Optional)</label><textarea class="form-control" id="callScript" rows="4" placeholder="Paste call summary (English, Hinglish, or Marathi)..."></textarea></div>
+            <button type="submit" class="btn btn-primary">Analyze Call</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+          </form>
+        </div>
+        <div id="callResult"></div>
+      </section>
+
+      <!-- PASSWORD STRENGTH CHECKER -->
+      <section class="view" id="view-password">
+        <div class="page-intro"><div><h2>Password Strength &amp; Generator</h2><p>100% local entropy check &amp; <code>crypto.getRandomValues()</code> passphrase generator.</p></div></div>
+        <div class="grid-charts">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Check Password</h3>
+            <div class="form-group"><input class="form-control mono" id="pwTestInput" type="text" placeholder="Type any password to test..."></div>
+            <div id="pwOut"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Generate Passphrase</h3>
+            <div class="parsed-cell" style="margin-bottom:12px;padding:12px;"><label>Generated</label><div class="mono" id="pwGenOut" style="font-weight:700;word-break:break-all;margin-top:4px;">Click Generate</div></div>
+            <button class="btn btn-primary btn-sm" type="button" onclick="genStandalonePw()">Generate Strong Passphrase</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(pwGenOut.textContent)">Copy</button>
+          </div>
+        </div>
+      </section>
+
       <!-- HISTORY -->
       <section class="view" id="view-history">
         <div class="page-intro">
@@ -297,7 +374,7 @@
         <div class="card">
           <div class="filter-bar">
             <input class="form-control" id="histSearch" type="search" placeholder="Search preview...">
-            <select class="form-control" id="histType"><option value="">All Types</option><option>Message</option><option>URL</option><option>Email</option><option>QR/UPI</option></select>
+            <select class="form-control" id="histType"><option value="">All Types</option><option>Message</option><option>URL</option><option>Email</option><option>QR/UPI</option><option>Call</option></select>
             <select class="form-control" id="histRisk"><option value="">All Risk Levels</option><option>Safe</option><option>Suspicious</option><option>High Risk</option></select>
           </div>
           <div id="historyTableBox"></div>
@@ -328,7 +405,7 @@
 
 <script>
 const STORAGE_KEY = "shieldguard_standalone_scans_v1";
-const TITLES = {dashboard:"Security Overview Dashboard",message:"Message Scam Detection",url:"Suspicious URL Detection",email:"Email Scam & Phishing Detection",qr:"QR / UPI Payment Scanner",history:"Scan History",awareness:"Digital Safety Awareness Hub"};
+const TITLES = {dashboard:"Security Overview Dashboard",message:"Message Scam Detection",url:"Suspicious URL Detection",email:"Email Scam & Phishing Detection",qr:"QR / UPI Payment Scanner",call:"Spam Call & Fraud Number Detector",password:"Password Strength & Generator",history:"Scan History",awareness:"Digital Safety Awareness Hub"};
 const SHORTENERS = ["bit.ly","tinyurl.com","t.co","goo.gl","is.gd","ow.ly","buff.ly","cutt.ly","rb.gy","shorturl.at"];
 const SUSPICIOUS_TLDS = [".xyz",".top",".click",".tk",".ml",".ga",".cf",".gq",".online",".site",".icu",".vip",".loan",".win"];
 const FREE_EMAILS = ["gmail.com","yahoo.com","yahoo.in","hotmail.com","outlook.com","live.com","rediffmail.com","proton.me"];
@@ -435,7 +512,8 @@ function finalize(type,rawScore,reasons,parsed=null){
 function renderResult(res){
   const parsedHtml=res.parsed?`<div class="parsed-grid"><div class="parsed-cell"><label>Protocol</label><span class="mono">${esc(res.parsed.scheme)}</span></div><div class="parsed-cell"><label>Host</label><span class="mono">${esc(res.parsed.host)}</span></div><div class="parsed-cell"><label>Root Domain</label><span class="mono">${esc(res.parsed.root_domain)}</span></div><div class="parsed-cell"><label>Length</label><span>${res.parsed.length} chars</span></div></div>`:"";
   const reasonsHtml=res.reasons.length?`<ul class="reason-list">${res.reasons.map(r=>`<li class="reason-item sev-${r.severity}"><div><strong>${esc(r.category)}</strong><div style="color:#475569;font-size:.83rem;">${esc(r.detail)}</div></div><strong style="white-space:nowrap;">+${r.points}</strong></li>`).join("")}</ul>`:`<div class="reason-item" style="border-left:4px solid var(--safe);"><div><strong>No Major Red Flags</strong></div></div>`;
-  return `<div class="result-panel"><div class="result-banner status-${res.risk_color}"><div><span class="badge badge-${res.risk_color}">${esc(res.scan_type)}</span><h3 style="margin:6px 0 0;">${esc(res.risk_level)}</h3></div><div style="display:flex;align-items:center;gap:12px;"><button class="btn btn-secondary btn-sm" type="button" onclick="window.print()">Print / Save PDF</button><div class="score-circle"><strong>${res.risk_score}</strong><span>/ 100</span></div></div></div><div class="result-body"><div class="meter-bar"><div class="meter-fill ${res.risk_color}" style="width:${Math.max(4,res.risk_score)}%"></div></div>${parsedHtml}<h4 style="margin:12px 0 8px;">Detected Factors</h4>${reasonsHtml}<h4 style="margin:14px 0 6px;">Recommendations</h4><ul style="margin:0;padding-left:18px;font-size:.87rem;color:#475569;">${res.recommendations.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+  const evBox=res.risk_level==="High Risk"?`<div class="evidence-box"><strong style="font-size:.82rem;">1930 / cybercrime.gov.in Report Summary</strong><pre>${esc(`=== ShieldGuard Incident Summary ===\nType: ${res.scan_type}\nScore: ${res.risk_score}/100 (${res.risk_level})\nFlags: ${res.reasons.map(r=>r.category).slice(0,4).join(", ")}`)}</pre></div>`:"";
+  return `<div class="result-panel"><div class="result-banner status-${res.risk_color}"><div><span class="badge badge-${res.risk_color}">${esc(res.scan_type)}</span><h3 style="margin:6px 0 0;">${esc(res.risk_level)}</h3></div><div style="display:flex;align-items:center;gap:12px;"><button class="btn btn-secondary btn-sm" type="button" onclick="window.print()">Print / Save PDF</button><div class="score-circle"><strong>${res.risk_score}</strong><span>/ 100</span></div></div></div><div class="result-body"><div class="meter-bar"><div class="meter-fill ${res.risk_color}" style="width:${Math.max(4,res.risk_score)}%"></div></div>${parsedHtml}<h4 style="margin:12px 0 8px;">Detected Factors</h4>${reasonsHtml}<h4 style="margin:14px 0 6px;">Recommendations</h4><ul style="margin:0;padding-left:18px;font-size:.87rem;color:var(--text-secondary);">${res.recommendations.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${evBox}</div></div>`;
 }
 
 function fillMsgSample(k){
@@ -465,6 +543,41 @@ function analyzeQr(raw){
   return /^https?:/i.test(raw)||(!raw.includes(" ")&&raw.includes(".")) ? analyzeUrl(raw) : analyzeMessage(raw,"QR");
 }
 document.getElementById("qrForm").addEventListener("submit",e=>{e.preventDefault();const p=qrPayload.value.trim();const r=analyzeQr(p);if(!r)return;r.scan_type="QR/UPI";qrResult.innerHTML=renderResult(r);saveScan("QR/UPI",p,r);});
+function fillCallSample(k){
+  if(k==="cbi"){callPhone.value="+91 9876543210";callClaim.value="CBI Officer";callScript.value="Your Aadhaar is linked to money laundering. Digital arrest warrant issued! Do not disconnect and join video call.";}
+  else if(k==="trai"){callPhone.value="+92 3015551234";callClaim.value="TRAI Telecom";callScript.value="Your SIM card will be blocked in 2 hours. Press 9 immediately or share OTP.";}
+  else{callPhone.value="1600123456";callClaim.value="Bank Alert";callScript.value="Automated confirmation of your scheduled EMI payment. Thank you.";}
+}
+function analyzeCall(phone,claim,script){
+  phone=(phone||"").trim(); claim=(claim||"").trim(); script=(script||"").trim();
+  const digits=phone.replace(/\D/g,""); let score=0, series="Unknown"; const reasons=[];
+  const add=(c,d,p,s)=>{score+=p;reasons.push({category:c,detail:d,points:p,severity:s});};
+  if(/^\+(92|234|233|63|855|95)/.test(phone)){series="High-Risk International";add("International Prefix Alert",`Originates from flagged prefix in '${phone}'.`,26,"danger");}
+  else if(/^140\d{5,}/.test(digits)){series="140x Telemarketer";add("Registered Telemarketing Series","TRAI allocates 140x to promotional callers.",22,"warning");}
+  else if(/^160\d{5,}/.test(digits)){series="160x Official Service";}
+  else if(/^(91)?[6-9]\d{9}$/.test(digits)){series="Personal Mobile (+91)";const d10=digits.slice(-10);if(new Set(d10).size<=2||["9876543210","9123456789"].includes(d10))add("Fake/Sequential Pattern","Repeating or sequential digits.",18,"warning");}
+  const txt=(claim+" "+script).toLowerCase();
+  if(/\b(sbi|hdfc|icici|rbi|bank|trai|cbi|police|customs|fedex)\b/.test(txt) && series!=="160x Official Service") add("Authority Impersonation Mismatch",`Claims official agency from '${series}'.`,24,"danger");
+  if(/\b(digital arrest|arrest warrant|cbi|money laundering|digital giraftari)\b/.test(txt)) add("Digital Arrest Script","Police never arrest over phone/video call.",34,"danger");
+  if(/\b(trai|sim.*block|press 9|sim band)\b/.test(txt)) add("TRAI / SIM Block Lure","Fake telecom disconnection threat.",28,"danger");
+  if(/\b(otp|cvv|pin|kyc|khata band|khate band|anydesk|teamviewer)\b/.test(txt)) add("OTP / KYC / Remote Access","Never share OTP or install AnyDesk on a call.",32,"danger");
+  return finalize("Call",score,reasons,{scheme:"tel",host:phone||"(none)",root_domain:series,length:digits.length});
+}
+document.getElementById("callForm").addEventListener("submit",e=>{e.preventDefault();const r=analyzeCall(callPhone.value,callClaim.value,callScript.value);callResult.innerHTML=renderResult(r);saveScan("Call",`${callPhone.value||"Unknown"} — ${callClaim.value||callScript.value||"Call check"}`,r);});
+document.getElementById("pwTestInput").addEventListener("input",e=>{
+  const pw=e.target.value||""; if(!pw){pwOut.innerHTML="";return;}
+  let sc=0; if(pw.length>=14)sc+=35;else if(pw.length>=10)sc+=26;else if(pw.length>=8)sc+=16;else sc+=6;
+  const v=[/[a-z]/.test(pw),/[A-Z]/.test(pw),/\d/.test(pw),/[^A-Za-z0-9]/.test(pw)].filter(Boolean).length;
+  sc+=v*12; if(/^(password|123456|qwerty|admin)/i.test(pw))sc=Math.min(sc,14);
+  sc=Math.max(0,Math.min(100,sc)); const col=sc>=65?"safe":sc>=38?"suspicious":"high-risk";
+  const lbl=sc>=80?"Very Strong":sc>=60?"Strong":sc>=38?"Moderate":"Weak";
+  pwOut.innerHTML=`<div class="badge badge-${col}">${lbl} (${sc}/100)</div><div class="meter-bar" style="margin-top:8px;"><div class="meter-fill ${col}" style="width:${sc}%"></div></div><div style="font-size:.82rem;color:var(--text-secondary);">Length: ${pw.length} chars &bull; Types used: ${v}/4</div>`;
+});
+window.genStandalonePw=()=>{const w=["Mango","River","Shield","Lotus","Cloud","Tiger","Spark","Orbit","Prism","Coral"],s=["!","@","#","$","&"];const ri=m=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%m;};pwGenOut.textContent=[0,1,2,3].map(()=>w[ri(w.length)]).join("-")+"-"+(10+ri(90))+s[ri(s.length)];};
+const tb=document.getElementById("themeBtn");
+const applyT=t=>{document.documentElement.setAttribute("data-theme",t);tb.textContent=t==="dark"?"Light Mode":"Dark Mode";};
+applyT(localStorage.getItem("sg_standalone_theme")||"light");
+tb.addEventListener("click",()=>{const n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";localStorage.setItem("sg_standalone_theme",n);applyT(n);drawCharts(loadScans());});
 document.getElementById("msgForm").addEventListener("submit",e=>{e.preventDefault();const t=msgText.value.trim();if(t.length<5)return;const r=analyzeMessage(t,msgChannel.value);msgResult.innerHTML=renderResult(r);saveScan("Message",`[${msgChannel.value}] ${t}`,r);});
 document.getElementById("urlForm").addEventListener("submit",e=>{e.preventDefault();const u=urlInput.value.trim();const r=analyzeUrl(u);if(!r){urlResult.innerHTML='<div class="card" style="color:var(--danger);">Please enter a valid URL.</div>';return;}urlResult.innerHTML=renderResult(r);saveScan("URL",u,r);});
 document.getElementById("emailForm").addEventListener("submit",e=>{e.preventDefault();const r=analyzeEmail(emSender.value,emReply.value,emSubject.value,emBody.value);emailResult.innerHTML=renderResult(r);saveScan("Email",(emSender.value?emSender.value+" — ":"")+(emSubject.value||emBody.value),r);});
@@ -472,14 +585,14 @@ document.getElementById("emailForm").addEventListener("submit",e=>{e.preventDefa
 function drawCharts(scans){
   const tc=document.getElementById("typeChart"), rc=document.getElementById("riskChart");
   if(!tc||!rc) return;
-  const counts={Message:0,URL:0,Email:0}, risks={Safe:0,Suspicious:0,"High Risk":0};
+  const counts={Message:0,URL:0,Email:0,"QR/UPI":0,Call:0}, risks={Safe:0,Suspicious:0,"High Risk":0};
   scans.forEach(s=>{if(counts[s.scan_type]!=null)counts[s.scan_type]++; if(risks[s.risk_level]!=null)risks[s.risk_level]++;});
   // Bar
   const r1=tc.getBoundingClientRect(); tc.width=Math.max(220,r1.width)*2; tc.height=210*2;
   const c1=tc.getContext("2d"); c1.scale(2,2); const w1=tc.width/2;
-  const vals=[counts.Message,counts.URL,counts.Email], lbls=["Messages","URLs","Emails"], cols=["#2563eb","#0ea5e9","#6366f1"];
-  const mx=Math.max(4,...vals), slot=(w1-48)/3;
-  vals.forEach((v,i)=>{const h=(v/mx)*140, x=32+i*slot+slot*0.2, bw=slot*0.6; c1.fillStyle=cols[i]; c1.fillRect(x,170-h,bw,h); c1.fillStyle="#0f172a"; c1.font="700 12px sans-serif"; c1.textAlign="center"; c1.fillText(v,x+bw/2,163-h); c1.fillStyle="#475569"; c1.font="600 11px sans-serif"; c1.fillText(lbls[i],x+bw/2,190);});
+  const vals=[counts.Message,counts.URL,counts.Email,counts["QR/UPI"],counts.Call], lbls=["Msg","URL","Email","QR","Call"], cols=["#2563eb","#0ea5e9","#6366f1","#0d9488","#ec4899"];
+  const mx=Math.max(4,...vals), slot=(w1-48)/5;
+  vals.forEach((v,i)=>{const h=(v/mx)*140, x=28+i*slot+slot*0.2, bw=slot*0.6; c1.fillStyle=cols[i]; c1.fillRect(x,170-h,bw,h); c1.fillStyle=document.documentElement.getAttribute("data-theme")==="dark"?"#f1f5f9":"#0f172a"; c1.font="700 12px sans-serif"; c1.textAlign="center"; c1.fillText(v,x+bw/2,163-h); c1.fillStyle="#64748b"; c1.font="600 11px sans-serif"; c1.fillText(lbls[i],x+bw/2,190);});
   // Donut
   const r2=rc.getBoundingClientRect(); rc.width=Math.max(220,r2.width)*2; rc.height=210*2;
   const c2=rc.getContext("2d"); c2.scale(2,2); const w2=rc.width/2, cx=w2/2, cy=105, rad=68;
@@ -494,6 +607,10 @@ function refreshDashboard(){
   kpiSafe.textContent=scans.filter(s=>s.risk_level==="Safe").length;
   kpiSuspicious.textContent=scans.filter(s=>s.risk_level==="Suspicious").length;
   kpiDanger.textContent=scans.filter(s=>s.risk_level==="High Risk").length;
+  const usedTypes=new Set(scans.map(s=>s.scan_type)).size;
+  const sc=Math.min(100,40+Math.min(30,scans.length*3)+usedTypes*6);
+  document.getElementById("safetyScoreVal").textContent=sc;
+  document.getElementById("safetyBadgeTitle").textContent="Badge: "+(sc>=85?"Cyber Guardian":sc>=65?"Scam Spotter":"Vigilant Starter");
   drawCharts(scans);
   const recent=scans.slice(0,6);
   recentScansBox.innerHTML=recent.length?`<div class="table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Preview</th><th>Score</th><th>Level</th></tr></thead><tbody>${recent.map(r=>`<tr><td style="white-space:nowrap;color:#64748b;font-size:.8rem;">${esc(r.created_at)}</td><td><span class="badge badge-type">${esc(r.scan_type)}</span></td><td class="preview-cell">${esc(r.input_preview)}</td><td><strong>${r.risk_score}/100</strong></td><td><span class="badge badge-${colorOf(r.risk_level)}">${esc(r.risk_level)}</span></td></tr>`).join("")}</tbody></table></div>`:`<p style="color:#64748b;text-align:center;padding:22px 0;margin:0;">No scans yet. Try Message, URL, or Email Scanner!</p>`;
